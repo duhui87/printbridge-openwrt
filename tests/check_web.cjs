@@ -29,6 +29,23 @@ if (!html.includes('OpenWrt')) {
   throw new Error('OpenWrt title/status text missing');
 }
 
+const wxIds = ['wxGuide', 'wxGuideText', 'wxKeyWarn', 'wxLink', 'wxCopy', 'wxClose', 'wxCopyMsg'];
+for (const id of wxIds) {
+  if (!ids.has(id)) throw new Error('missing WeChat guide DOM id: ' + id);
+}
+const scriptText = script[1];
+for (const marker of ['MicroMessenger', '用其它应用打开', '在 Safari 中打开', "execCommand('copy')", '链接已复制']) {
+  if (!scriptText.includes(marker)) throw new Error('missing WeChat guide patch: ' + marker);
+}
+const wxPos = scriptText.indexOf('MicroMessenger');
+const hashPos = scriptText.indexOf('location.hash.replace');
+if (wxPos < 0 || hashPos < 0 || wxPos > hashPos) {
+  throw new Error('WeChat guide must capture location.href before hash stripping');
+}
+if (!html.includes('微信内打开时如无法打印')) {
+  throw new Error('missing WeChat QR hint');
+}
+
 for (const name of ['pdf.gz', 'worker.gz', 'assets/bingo-wechat.jpg']) {
   const p = path.join(root, 'web', name);
   if (!fs.existsSync(p) || fs.statSync(p).size === 0) {

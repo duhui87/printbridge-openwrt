@@ -141,7 +141,7 @@ opkg install /tmp/luci-app-printbridge_*_all.ipk
 - 许可文件：`/usr/share/printbridge/LICENSE`、`NOTICE.md`、`licenses/`
 - sysupgrade 保留条目：`/lib/upgrade/keep.d/printbridge`（保留 `/etc/printbridge/fw`）
 
-> 已使用本机下载的 OpenWrt **24.10.8** `ramips/mt7621` SDK 实际完成交叉编译验证，生成 `printbridge_2.4.2-r4_mipsel_24kc.ipk`（约 632 KB），可执行文件为 `ELF32 little endian MIPS R3000`；并已在 ImmortalWrt 23.05 / mt7621 路由器上安装验证服务与 mDNS 应答（含 2.4G STA 中继 + 5G AP 的 relayd 场景：上游 ASUS 客户端与本机 5G 客户端均可通过组播/传统单播查询发现），真实 HP 打印机出纸仍待硬件实测。`v2.4.2-r5` 功能代码与 r4 相同，仅新增更新日志、中继部署文档、Release 说明自动化和版本号，发布包由 GitHub Actions 自动构建。
+> 已使用本机下载的 OpenWrt **24.10.8** `ramips/mt7621` SDK 实际完成交叉编译验证，生成 `printbridge_2.4.2-r4_mipsel_24kc.ipk`（约 632 KB），可执行文件为 `ELF32 little endian MIPS R3000`；并已在 ImmortalWrt 23.05 / mt7621 路由器上安装验证服务与 mDNS 应答（含 2.4G STA 中继 + 5G AP 的 relayd 场景：上游 ASUS 客户端与本机 5G 客户端均可通过组播/传统单播查询发现），真实 HP 打印机出纸仍待硬件实测。`v2.4.2-r5` 功能代码与 r4 相同，仅新增更新日志、中继部署文档、Release 说明自动化和版本号；`v2.4.2-r6` 在网页中新增微信内置浏览器引导与复制链接回退，以上版本均由 GitHub Actions 自动构建并发布。
 
 ### 3. GitHub Actions 自动编译（可选）
 
@@ -159,7 +159,7 @@ GitHub 只会运行仓库根目录下的 `.github/workflows/`，请根据实际�
 1. **host**：主机编译并运行 `tests/run.sh` 与 `node tests/check_web.cjs`，上传 `printbridge-host-x86_64` 产物。
 2. **openwrt**：安装 SDK 所需主机依赖（`gawk`、`unzip`、`file`、`rsync`、`libncurses-dev`、`zstd` 等），交叉编译 `printbridge` 与 `luci-app-printbridge` 两个软件包，校验主程序为 MIPS ELF，生成 `SHA256SUMS`，上传名称形如 `printbridge-openwrt-24.10.8-mipsel_24kc` 的 Artifact，内含两个 `.ipk`（新版本可能为 `.apk`）。
 3. **release**：仅当事件为 `push` 或手动 `workflow_dispatch` 且分支为 `main` 时，在 `host` 与 `openwrt` 成功后运行（`permissions: contents: write`）。下载 OpenWrt 构建产物并校验 `SHA256SUMS`，重新打包 `.tar.gz`，然后通过 `gh release create` 创建 GitHub Release 并上传附件：
-   - Tag 格式：`v<PKG_VERSION>-r<PKG_RELEASE>-<run_number>`，当前为 `v2.4.2-r5-<运行编号>`
+   - Tag 格式：`v<PKG_VERSION>-r<PKG_RELEASE>-<run_number>`，当前为 `v2.4.2-r6-<运行编号>`
    - Release 说明：自动从 `CHANGELOG.md` 提取 `## v<PKG_VERSION>-r<PKG_RELEASE>` 小节并放在通用构建/安装说明之前；若缺少匹配小节则退回仅显示通用说明。每次功能、修复、文档或流程更新都应同步写入对应小节。
    - 附件：`printbridge_*.ipk`、`luci-app-printbridge_*_all.ipk`、`SHA256SUMS`、`printbridge-openwrt-24.10.8-mipsel_24kc.tar.gz`
    - `pull_request` 只编译不发布
@@ -198,7 +198,8 @@ instance=PrintBridge USB Printer
    - HP LaserJet 1018 / 1020（含 1020 Plus）：点击自动获取官方驱动，或选择本地官方 `.plugin` 文件手动导入；校验通过并保存后自动上传到打印机。
    - HP LaserJet 1022 / 1022n / 1022nw：无需驱动文件，可直接打印。
 4. 网页打印：在页面选择 PDF/图片，准备页面并点击打印；也可将页面生成的链接/二维码在局域网其他设备打开。
-5. IPP 打印：在客户端添加 `ipp://<路由器局域网IP>:631/ipp/print`，或通过 mDNS 自动发现（主机名默认 `printbridge.local`）。支持 `image/urf`、`image/pwg-raster`、`application/octet-stream`。
+5. 微信内打开时的提示：若在微信内置浏览器访问 `http://<路由器IP>:8080/`，页面会检测微信 UA 并显示可关闭的引导条（二维码区域也附带提示），请点右上角 `···` 选择“用其它应用打开”（Android）或“在 Safari 中打开”（iOS）改用系统浏览器。引导条提供包含访问码的完整链接输入框及“复制链接”回退（HTTP 局域网下使用选中文本 + `execCommand('copy')`，失败时请手动全选复制）；网页无法强制微信跳转外部浏览器，本地 IP 也无法使用微信 JS-SDK。链接包含访问码时请勿转发。
+6. IPP 打印：在客户端添加 `ipp://<路由器局域网IP>:631/ipp/print`，或通过 mDNS 自动发现（主机名默认 `printbridge.local`）。支持 `image/urf`、`image/pwg-raster`、`application/octet-stream`。
 
 ## 防火墙与安全
 

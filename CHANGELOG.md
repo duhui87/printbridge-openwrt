@@ -4,6 +4,13 @@
 
 发布工作流（`.github/workflows/build.yml` 的 `release` Job）在创建 GitHub Release 时，会从本文件提取与当前 `PKG_VERSION` / `PKG_RELEASE` 匹配的 `## v<版本>-r<发布号>` 小节，并自动放在 Release 说明最前面。因此每次修改代码、配置示例、文档或工作流后，都应同步更新对应小节和 `README.md` / `docs/`；如果缺少匹配小节，工作流会退回只显示通用构建与安装说明。
 
+## v2.4.2-r6
+
+- **微信内置浏览器打开引导**：网页检测到微信 UA（`MicroMessenger`）时，在页面顶部显示可关闭的提示条，说明微信内置浏览器可能无法正常打印，并按平台提示从右上角 `···` 菜单手动选择“用其它应用打开”（Android）或“在 Safari 中打开”（iOS）等外部浏览器。网页无法强制微信跳转外部浏览器，本地 IP 也无法使用微信 JS-SDK。
+- **复制链接回退**：提示条提供包含当前地址与 `#k=` 访问码的完整链接只读输入框（在原有 hash 清理逻辑之前捕获 `location.href`），以及“复制链接”按钮；优先使用安全上下文 Clipboard API，HTTP 局域网下自动回退到选中输入框 + `document.execCommand('copy')`，失败时提示手动全选复制。链接含访问码时显示“请勿转发”提醒。
+- **二维码区域提示**：在二维码说明中补充微信内打开时从右上角菜单选择“用其它应用打开”或“在浏览器打开”的引导。
+- 更新 `tests/check_web.cjs` 校验微信提示 DOM、关键文案、复制回退逻辑以及 `location.href` 捕获顺序；`README.md` 增加使用说明并更新版本引用；`openwrt/package/printbridge/Makefile` 将 `PKG_RELEASE` 提升为 `6`。
+
 ## v2.4.2-r5
 
 - 新增 `CHANGELOG.md` 作为项目更新记录，约定每次功能、修复、文档和发布流程变更都写入对应版本小节。

@@ -425,3 +425,49 @@ if($('otaClose')){
  $('otaClose').onclick=closeOtaModal;
  $('otaMask').onclick=e=>{if(e.target===$('otaMask')&&!$('otaClose').hidden)closeOtaModal()};
 }
+
+// WeChat in-app browser guidance. This runs before the hash-stripping IIFE in
+// the generated page, so initialHref keeps the #k= access code for copying.
+(function(){
+ const ua=(typeof navigator!=='undefined'&&navigator.userAgent)||'';
+ if(!/MicroMessenger/i.test(ua))return;
+ const box=$('wxGuide'),input=$('wxLink'),msg=$('wxCopyMsg');
+ if(!box||!input||!msg)return;
+ const ios=/iPhone|iPad|iPod/i.test(ua);
+ $('wxGuideText').textContent=ios
+  ?'检测到你在微信内打开本页。微信内置浏览器可能无法正常打印，请点右上角 ···，选择“在 Safari 中打开”（或“用其它应用打开”）。'
+  :'检测到你在微信内打开本页。微信内置浏览器可能无法正常打印，请点右上角 ···，选择“用其它应用打开”（或“在浏览器打开”）。';
+ const initialHref=location.href;
+ function currentLink(){
+  let link=initialHref;
+  if(key&&!/[#?&]k=/.test(link))link=link.split('#')[0]+'#k='+encodeURIComponent(key);
+  return link;
+ }
+ function refreshLink(){
+  const link=currentLink();
+  input.value=link;
+  const warn=$('wxKeyWarn');
+  if(warn)warn.hidden=!/[#?&]k=/.test(link);
+  return link;
+ }
+ refreshLink();
+ box.hidden=false;
+ input.onclick=()=>{try{input.select()}catch(e){}};
+ $('wxCopy').onclick=async()=>{
+  const link=refreshLink();
+  let copied=false;
+  try{input.focus();input.select();if(input.setSelectionRange)input.setSelectionRange(0,link.length)}catch(e){}
+  try{
+   if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(link);copied=true}
+  }catch(e){}
+  if(!copied){try{copied=document.execCommand('copy')}catch(e){}}
+  if(copied){
+   msg.textContent='链接已复制，请粘贴到系统浏览器打开。';
+   $('wxCopy').textContent='已复制';
+   setTimeout(()=>{$('wxCopy').textContent='复制链接'},1800);
+  }else{
+   msg.textContent='自动复制失败，请长按上方链接全选复制，再到系统浏览器打开。';
+  }
+ };
+ $('wxClose').onclick=()=>{box.hidden=true};
+})();

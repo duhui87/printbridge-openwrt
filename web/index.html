@@ -43,10 +43,28 @@ label.chk span{flex:1}
 #supportBox p{font-size:15px;line-height:1.6}
 #supportBox img{display:block;width:min(100%,290px,47vh);height:auto;aspect-ratio:1;margin:14px auto 8px;border-radius:12px}
 #supportClose{margin:14px 0 0;background:#edf2f4;color:#153949}
+#wxGuide{margin:12px 0;padding:14px 16px;border:1px solid #e6c56b;border-radius:14px;background:#fff8e6;color:#4d3a0b;line-height:1.55;overflow-wrap:anywhere}
+#wxGuide h3{margin:0 0 6px;font-size:17px;color:#5a4100}
+#wxGuide p{margin:4px 0;font-size:14px}
+#wxGuide .wxRow{display:flex;gap:8px;margin:10px 0 0}
+#wxGuide .wxRow button{flex:1;width:auto;margin:0}
+#wxLink{margin:8px 0 0;font-size:13px;background:#fffdf5}
+#wxKeyWarn{color:#a13a11}
+#wxClose{background:#f0e4c2;color:#4d3a0b}
+#wxCopy{background:#9a6400}
+#wxCopyMsg{display:block;min-height:1.3em;margin:6px 0 0;font-size:13px;color:#08765f}
 </style>
 <small>OpenWrt　 /　局域网打印 · V2.4.2-openwrt · 正式版</small><h1>PrintBridge <small> / 局域网打印</small></h1>
+<div id="wxGuide" hidden role="region" aria-label="微信内置浏览器提示">
+ <h3>请改用系统浏览器打开</h3>
+ <p id="wxGuideText"></p>
+ <p id="wxKeyWarn" hidden>下方链接包含打印访问码，请勿转发给他人。</p>
+ <input id="wxLink" readonly aria-label="本页完整链接" onclick="this.select()">
+ <div class="wxRow"><button id="wxCopy" type="button">复制链接</button><button id="wxClose" type="button">关闭提示</button></div>
+ <small id="wxCopyMsg" role="status"></small>
+</div>
 <section id="login"><h3>连接打印机</h3><input id="key" type="password" autocomplete="off" placeholder="输入打印访问码"><button id="enter">进入</button><span id="err"></span><small class="hint">输对一次后，本设备会自动记住访问码。</small></section>
-<main hidden id="panel"><section><b id="state"></b><button id="signOut">退出并忘记访问码</button><p id="count" class="hint"></p><div id="idcard" hidden></div><div id="banner" aria-live="polite"><b id="phase"></b><div id="lan"></div><a id="addr" hidden></a></div><div id="qrbox" hidden><div id="qrSvg" role="img" aria-label="局域网访问二维码"></div><small>手机切回家庭 Wi-Fi 后扫一扫，直达本页（二维码已包含访问码）</small></div></section>
+<main hidden id="panel"><section><b id="state"></b><button id="signOut">退出并忘记访问码</button><p id="count" class="hint"></p><div id="idcard" hidden></div><div id="banner" aria-live="polite"><b id="phase"></b><div id="lan"></div><a id="addr" hidden></a></div><div id="qrbox" hidden><div id="qrSvg" role="img" aria-label="局域网访问二维码"></div><small>手机切回家庭 Wi-Fi 后扫一扫，直达本页（二维码已包含访问码）。微信内打开时如无法打印，请点右上角 ··· 选择“用其它应用打开”或“在浏览器打开”。</small></div></section>
 <section id="wifiSec" hidden><h3>连接家里的 Wi-Fi</h3><p id="aphelp" class="hint"></p><div id="setup"><details id="options"><summary>选择或更换网络</summary><div class="row" id="scanRow"><select aria-label="附近的无线网络" id="picker"><option value="">选择附近的 Wi-Fi</option></select><button id="refresh">重扫</button></div><small id="scanmsg"></small><input id="ssid" placeholder="或手动输入网络名称" autocapitalize="none" autocorrect="off"><input type="password" id="pass" placeholder="Wi-Fi 密码" autocomplete="off"><label class="chk" id="autoWrap" hidden><input type="checkbox" id="autoConsent"><span id="autoConsentText"></span></label><button id="save">保存并连接</button></details><small id="note"></small><small id="autoState" role="status" hidden></small><button id="cancelDriver" hidden>取消后台下载</button></div></section>
 <section id="runtime" hidden><h3>下载打印机官方驱动</h3><small id="where"></small>
 <div id="detected" class="yes" hidden></div>
@@ -709,6 +727,52 @@ if($('otaClose')){
  $('otaClose').onclick=closeOtaModal;
  $('otaMask').onclick=e=>{if(e.target===$('otaMask')&&!$('otaClose').hidden)closeOtaModal()};
 }
+
+// WeChat in-app browser guidance. This runs before the hash-stripping IIFE in
+// the generated page, so initialHref keeps the #k= access code for copying.
+(function(){
+ const ua=(typeof navigator!=='undefined'&&navigator.userAgent)||'';
+ if(!/MicroMessenger/i.test(ua))return;
+ const box=$('wxGuide'),input=$('wxLink'),msg=$('wxCopyMsg');
+ if(!box||!input||!msg)return;
+ const ios=/iPhone|iPad|iPod/i.test(ua);
+ $('wxGuideText').textContent=ios
+  ?'检测到你在微信内打开本页。微信内置浏览器可能无法正常打印，请点右上角 ···，选择“在 Safari 中打开”（或“用其它应用打开”）。'
+  :'检测到你在微信内打开本页。微信内置浏览器可能无法正常打印，请点右上角 ···，选择“用其它应用打开”（或“在浏览器打开”）。';
+ const initialHref=location.href;
+ function currentLink(){
+  let link=initialHref;
+  if(key&&!/[#?&]k=/.test(link))link=link.split('#')[0]+'#k='+encodeURIComponent(key);
+  return link;
+ }
+ function refreshLink(){
+  const link=currentLink();
+  input.value=link;
+  const warn=$('wxKeyWarn');
+  if(warn)warn.hidden=!/[#?&]k=/.test(link);
+  return link;
+ }
+ refreshLink();
+ box.hidden=false;
+ input.onclick=()=>{try{input.select()}catch(e){}};
+ $('wxCopy').onclick=async()=>{
+  const link=refreshLink();
+  let copied=false;
+  try{input.focus();input.select();if(input.setSelectionRange)input.setSelectionRange(0,link.length)}catch(e){}
+  try{
+   if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(link);copied=true}
+  }catch(e){}
+  if(!copied){try{copied=document.execCommand('copy')}catch(e){}}
+  if(copied){
+   msg.textContent='链接已复制，请粘贴到系统浏览器打开。';
+   $('wxCopy').textContent='已复制';
+   setTimeout(()=>{$('wxCopy').textContent='复制链接'},1800);
+  }else{
+   msg.textContent='自动复制失败，请长按上方链接全选复制，再到系统浏览器打开。';
+  }
+ };
+ $('wxClose').onclick=()=>{box.hidden=true};
+})();
 
 const supportBox=$('supportBox');
 $('supportOpen').onclick=()=>{
