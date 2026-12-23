@@ -1,0 +1,14 @@
+{
+	"admin/services/printbridge": {
+		"title": "PrintBridge 打印",
+		"order": 90,
+		"action": {
+			"type": "view",
+			"path": "printbridge/main"
+		},
+		"depends": {
+			"acl": [ "luci-app-printbridge" ],
+			"fs": { "/usr/sbin/printbridge": "executable" }
+		}
+	}
+}

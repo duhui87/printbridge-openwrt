@@ -14,7 +14,7 @@
 - **网页打印与管理**：TCP `8080`（默认）提供现有浏览器页面，支持浏览器直接准备页面并提交到 USB 队列、查看状态/诊断/计时/下载进度；页面复用原项目的 PDF.js、编码器和二维码资源。
 - **mDNS 发布**：内置最小 UDP 5353 mDNS 应答器，发布 `_ipp._tcp.local`、`_universal._sub._ipp._tcp.local`、`_print._sub._ipp._tcp.local` 及 SRV/TXT/A 记录，可不依赖 avahi/umdns。可通过配置关闭。
 - **局域网鉴权**：网页与 JSON API 请求携带 `X-Print-Key`（默认 `12345678`，可在配置中修改）。所有 POST API 无正确 key 返回 403。
-- **OpenWrt 集成**：procd 服务脚本、默认配置、软件包 Makefile、许可证安装，以及 sysupgrade 时保留已下载固件的 `keep.d` 条目。
+- **OpenWrt 集成**：procd 服务脚本、默认配置、软件包 Makefile、许可证安装，以及 sysupgrade 时保留已下载固件的 `keep.d` 条目。另提供 `luci-app-printbridge`，在 LuCI 的“服务”菜单中增加“PrintBridge 打印”入口并跳转到 8080 网页。
 
 ## 目录结构
 
@@ -36,6 +36,7 @@
 | `web/` | 生成后的可部署网页资源 |
 | `tests/` | 主机测试：SHA-256 向量、PWG 编码黄金文件、mock HTTP/IPP 端到端测试 |
 | `openwrt/package/printbridge/` | OpenWrt 软件包 `Makefile`、`files/printbridge.init`、`files/printbridge.conf` |
+| `openwrt/package/luci-app-printbridge/` | 可选的 LuCI 菜单入口：在“服务”下增加“PrintBridge 打印”并跳转到 8080 网页 |
 | `.github/workflows/build.yml` | 当 `openwrt-port/` 本身作为仓库根目录时使用的 GitHub Actions 工作流 |
 | `LICENSE`、`NOTICE.md`、`licenses/` | 原项目许可、来源声明与全部第三方许可证 |
 
@@ -108,13 +109,23 @@ PB_SRC_DIR=/path/to/ESP32-PrintBridge/openwrt-port \
   make package/printbridge/compile V=s
 ```
 
-编译产物位于 `bin/packages/.../printbridge_*.ipk`（或 apk，视 OpenWrt 版本而定）。将 `.ipk` 上传到路由器后：
+编译产物位于 `bin/packages/.../printbridge_*.ipk` 和 `luci-app-printbridge_*_all.ipk`（或 apk，视 OpenWrt 版本而定）。编译 LuCI 菜单包时同时编译 `luci-app-printbridge`：
+
+```sh
+make package/printbridge/compile package/luci-app-printbridge/compile V=s
+```
+
+将 `.ipk` 上传到路由器后安装主程序；如需 LuCI 菜单入口再安装 `luci-app-printbridge`：
 
 ```sh
 opkg install /tmp/printbridge_*.ipk
+opkg install /tmp/luci-app-printbridge_*_all.ipk
+/etc/init.d/rpcd restart
 /etc/init.d/printbridge enable
 /etc/init.d/printbridge start
 ```
+
+安装 `luci-app-printbridge` 后，在 LuCI 管理页面左侧 **服务 → PrintBridge 打印** 可直接跳转到 `http://<路由器IP>:8080/`。
 
 软件包安装位置：
 
@@ -142,7 +153,7 @@ GitHub 只会运行仓库根目录下的 `.github/workflows/`，请根据实际�
 工作流包含两个 Job：
 
 1. **host**：主机编译并运行 `tests/run.sh` 与 `node tests/check_web.cjs`，上传 `printbridge-host-x86_64` 产物。
-2. **openwrt**：安装 SDK 所需主机依赖（`gawk`、`unzip`、`file`、`rsync`、`libncurses-dev`、`zstd` 等），交叉编译软件包，校验生成文件为 MIPS ELF，生成 `SHA256SUMS`，上传名称形如 `printbridge-openwrt-24.10.8-mipsel_24kc` 的 Artifact，内含 `.ipk`（新版本可能为 `.apk`）。
+2. **openwrt**：安装 SDK 所需主机依赖（`gawk`、`unzip`、`file`、`rsync`、`libncurses-dev`、`zstd` 等），交叉编译 `printbridge` 与 `luci-app-printbridge` 两个软件包，校验主程序为 MIPS ELF，生成 `SHA256SUMS`，上传名称形如 `printbridge-openwrt-24.10.8-mipsel_24kc` 的 Artifact，内含两个 `.ipk`（新版本可能为 `.apk`）。
 
 ### 4. 配置
 

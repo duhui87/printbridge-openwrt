@@ -1,0 +1,10 @@
+{
+	"luci-app-printbridge": {
+		"description": "Grant access to the PrintBridge LuCI menu entry",
+		"read": {
+			"ubus": {
+				"system": [ "info" ]
+			}
+		}
+	}
+}

@@ -103,16 +103,20 @@ jobs:
         run: |
           set -euo pipefail
           SDK="$RUNNER_TEMP/sdk"
-          rm -rf "$SDK/package/printbridge"
-          mkdir -p "$SDK/package/printbridge"
-          cp -a "$PB_SRC_DIR/openwrt/package/printbridge/." "$SDK/package/printbridge/"
+          for pkg in printbridge luci-app-printbridge; do
+            rm -rf "$SDK/package/$pkg"
+            mkdir -p "$SDK/package/$pkg"
+            cp -a "$PB_SRC_DIR/openwrt/package/$pkg/." "$SDK/package/$pkg/"
+          done
 
           cd "$SDK"
           make defconfig
-          make package/printbridge/compile V=s -j"$(nproc)"
+          make package/printbridge/compile package/luci-app-printbridge/compile V=s -j"$(nproc)"
 
           mkdir -p "$RUNNER_TEMP/dist"
-          find bin/packages -type f \( -name 'printbridge_*.ipk' -o -name 'printbridge_*.apk' \) \
+          find bin/packages -type f \
+            \( -name 'printbridge_*.ipk' -o -name 'printbridge_*.apk' \
+               -o -name 'luci-app-printbridge_*.ipk' -o -name 'luci-app-printbridge_*.apk' \) \
             -exec cp -v {} "$RUNNER_TEMP/dist/" \;
           test -n "$(ls -A "$RUNNER_TEMP/dist")"
 
@@ -120,7 +124,7 @@ jobs:
           test -n "$BIN"
           file "$BIN"
           file "$BIN" | grep -q 'MIPS'
-          (cd "$RUNNER_TEMP/dist" && sha256sum printbridge_* > SHA256SUMS && sha256sum -c SHA256SUMS)
+          (cd "$RUNNER_TEMP/dist" && sha256sum printbridge_* luci-app-printbridge_* > SHA256SUMS && sha256sum -c SHA256SUMS)
           ls -lh "$RUNNER_TEMP/dist"
 
       - name: Upload OpenWrt package
