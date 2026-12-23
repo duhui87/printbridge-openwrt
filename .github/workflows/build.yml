@@ -133,3 +133,67 @@ jobs:
           name: printbridge-openwrt-${{ env.OPENWRT_VERSION }}-${{ env.OPENWRT_ARCH }}
           path: ${{ runner.temp }}/dist/*
           if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [host, openwrt]
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download OpenWrt package artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: printbridge-openwrt-${{ env.OPENWRT_VERSION }}-${{ env.OPENWRT_ARCH }}
+          path: release
+
+      - name: Create GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          PB_VERSION="$(sed -n 's/^PKG_VERSION:=//p' openwrt/package/printbridge/Makefile | head -n1)"
+          PB_RELEASE="$(sed -n 's/^PKG_RELEASE:=//p' openwrt/package/printbridge/Makefile | head -n1)"
+          TAG="v${PB_VERSION}-r${PB_RELEASE}-${GITHUB_RUN_NUMBER}"
+          echo "Release tag: $TAG"
+
+          (cd release && sha256sum -c SHA256SUMS)
+          tar -C release -czf "printbridge-openwrt-${OPENWRT_VERSION}-${OPENWRT_ARCH}.tar.gz" .
+
+          mapfile -t PKGS < <(find release -maxdepth 1 -type f \( -name '*.ipk' -o -name '*.apk' \) | sort)
+          test "${#PKGS[@]}" -ge 2
+          ASSETS=("${PKGS[@]}" release/SHA256SUMS "printbridge-openwrt-${OPENWRT_VERSION}-${OPENWRT_ARCH}.tar.gz")
+
+          {
+            printf 'Automated build from commit %s with OpenWrt %s SDK (%s, %s).\n\n' \
+              "$GITHUB_SHA" "$OPENWRT_VERSION" "$OPENWRT_TARGET" "$OPENWRT_ARCH"
+            cat <<'EOF'
+          Packages:
+          - `printbridge`: PrintBridge daemon (`mipsel_24kc`)
+          - `luci-app-printbridge`: LuCI menu entry under Services -> PrintBridge (`all`)
+
+          Install on router:
+          ```sh
+          opkg install printbridge_*.ipk
+          opkg install luci-app-printbridge_*_all.ipk
+          /etc/init.d/rpcd restart
+          /etc/init.d/printbridge enable
+          /etc/init.d/printbridge start
+          ```
+
+          The `.tar.gz` bundle contains both packages and `SHA256SUMS`.
+          EOF
+          } > release-notes.md
+
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" "${ASSETS[@]}" --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --title "PrintBridge OpenWrt ${TAG}" \
+              --notes-file release-notes.md --latest
+          fi

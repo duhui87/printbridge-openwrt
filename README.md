@@ -150,10 +150,16 @@ GitHub 只会运行仓库根目录下的 `.github/workflows/`，请根据实际�
 
 触发方式：`push`、`pull_request`，以及手动 `workflow_dispatch`。手动触发时可填写 `openwrt_version`（默认 `24.10.8`，仅允许数字和点），工作流会从 `https://downloads.openwrt.org/releases/<版本>/targets/ramips/mt7621/` 自动发现 x86_64 SDK，并用官方 `sha256sums` 校验后解压。
 
-工作流包含两个 Job：
+工作流包含三个 Job：
 
 1. **host**：主机编译并运行 `tests/run.sh` 与 `node tests/check_web.cjs`，上传 `printbridge-host-x86_64` 产物。
 2. **openwrt**：安装 SDK 所需主机依赖（`gawk`、`unzip`、`file`、`rsync`、`libncurses-dev`、`zstd` 等），交叉编译 `printbridge` 与 `luci-app-printbridge` 两个软件包，校验主程序为 MIPS ELF，生成 `SHA256SUMS`，上传名称形如 `printbridge-openwrt-24.10.8-mipsel_24kc` 的 Artifact，内含两个 `.ipk`（新版本可能为 `.apk`）。
+3. **release**：仅当事件为 `push` 或手动 `workflow_dispatch` 且分支为 `main` 时，在 `host` 与 `openwrt` 成功后运行（`permissions: contents: write`）。下载 OpenWrt 构建产物并校验 `SHA256SUMS`，重新打包 `.tar.gz`，然后通过 `gh release create` 创建 GitHub Release 并上传附件：
+   - Tag 格式：`v<PKG_VERSION>-r<PKG_RELEASE>-<run_number>`，当前为 `v2.4.2-r2-<运行编号>`
+   - 附件：`printbridge_*.ipk`、`luci-app-printbridge_*_all.ipk`、`SHA256SUMS`、`printbridge-openwrt-24.10.8-mipsel_24kc.tar.gz`
+   - `pull_request` 只编译不发布
+
+> 如果仓库 **Settings → Actions → General → Workflow permissions** 被设为只读，需改为“Read and write permissions”，或确认工作流 Job 级的 `contents: write` 权限被允许，否则 `release` Job 会因无法创建 Release 而失败。
 
 ### 4. 配置
 
