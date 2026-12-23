@@ -208,19 +208,24 @@ static void make_uuid(void)
     char path[128];
     if (ifname[0]) {
         snprintf(path, sizeof path, "/sys/class/net/%s/address", ifname);
-        size_t len = 0;
-        char *s = pb_read_file(path, &len, 64);
-        if (s) {
-            unsigned a, b, c, d, e, f;
-            if (sscanf(s, "%x:%x:%x:%x:%x:%x", &a, &b, &c, &d, &e, &f) == 6) {
-                mac[0] = (unsigned char)a;
-                mac[1] = (unsigned char)b;
-                mac[2] = (unsigned char)c;
-                mac[3] = (unsigned char)d;
-                mac[4] = (unsigned char)e;
-                mac[5] = (unsigned char)f;
+        /* sysfs reports st_size=4096 for these pseudo-files, so read directly. */
+        int fd = open(path, O_RDONLY | O_CLOEXEC);
+        if (fd >= 0) {
+            char buf[64];
+            ssize_t n = read(fd, buf, sizeof buf - 1);
+            close(fd);
+            if (n > 0) {
+                buf[n] = 0;
+                unsigned a, b, c, d, e, f;
+                if (sscanf(buf, "%x:%x:%x:%x:%x:%x", &a, &b, &c, &d, &e, &f) == 6) {
+                    mac[0] = (unsigned char)a;
+                    mac[1] = (unsigned char)b;
+                    mac[2] = (unsigned char)c;
+                    mac[3] = (unsigned char)d;
+                    mac[4] = (unsigned char)e;
+                    mac[5] = (unsigned char)f;
+                }
             }
-            free(s);
         }
     }
     snprintf(pb_uuid_buf, sizeof pb_uuid_buf,

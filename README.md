@@ -12,7 +12,7 @@
 - **浏览器手动导入驱动**：无需配网热点即可在网页选择本地官方 `.plugin` 插件包，由浏览器端解包后上传固件，路由器再次校验长度与 SHA-256 后保存。
 - **IPP 无驱动打印**：TCP `631`（默认）`/ipp/print`，支持 Get-Printer-Attributes、Validate-Job、Print-Job、Create-Job、Send-Document、Cancel-Job、Get-Job-Attributes 等，将 URF / PWG Raster 转为 ZjStream 送 USB 队列。
 - **网页打印与管理**：TCP `8080`（默认）提供现有浏览器页面，支持浏览器直接准备页面并提交到 USB 队列、查看状态/诊断/计时/下载进度；页面复用原项目的 PDF.js、编码器和二维码资源。
-- **mDNS 发布**：内置最小 UDP 5353 mDNS 应答器，发布 `_ipp._tcp.local`、`_universal._sub._ipp._tcp.local`、`_print._sub._ipp._tcp.local` 及 SRV/TXT/A 记录，可不依赖 avahi/umdns。可通过配置关闭。
+- **mDNS 发布**：内置最小 UDP 5353 mDNS 应答器，发布 `_ipp._tcp.local`、`_universal._sub._ipp._tcp.local`、`_print._sub._ipp._tcp.local` 及 SRV/TXT/A 记录，并将组播出口固定到主局域网接口（如 `br-lan`），不依赖 avahi/umdns。可通过配置关闭。
 - **局域网鉴权**：网页与 JSON API 请求携带 `X-Print-Key`（默认 `12345678`，可在配置中修改）。所有 POST API 无正确 key 返回 403。
 - **OpenWrt 集成**：procd 服务脚本、默认配置、软件包 Makefile、许可证安装，以及 sysupgrade 时保留已下载固件的 `keep.d` 条目。另提供 `luci-app-printbridge`，在 LuCI 的“服务”菜单中增加“PrintBridge 打印”入口并跳转到 8080 网页。
 
@@ -137,7 +137,7 @@ opkg install /tmp/luci-app-printbridge_*_all.ipk
 - 许可文件：`/usr/share/printbridge/LICENSE`、`NOTICE.md`、`licenses/`
 - sysupgrade 保留条目：`/lib/upgrade/keep.d/printbridge`（保留 `/etc/printbridge/fw`）
 
-> 已使用本机下载的 OpenWrt **24.10.8** `ramips/mt7621` SDK 实际完成交叉编译验证，生成 `printbridge_2.4.2-r2_mipsel_24kc.ipk`（约 632 KB），可执行文件为 `ELF32 little endian MIPS R3000`。由于当前环境没有路由器硬件，`.ipk` 仅验证了编译与打包，尚未在真实设备上安装和打印实测。
+> 已使用本机下载的 OpenWrt **24.10.8** `ramips/mt7621` SDK 实际完成交叉编译验证，生成 `printbridge_2.4.2-r3_mipsel_24kc.ipk`（约 632 KB），可执行文件为 `ELF32 little endian MIPS R3000`；并已在 ImmortalWrt 23.05 / mt7621 路由器上安装验证服务与 mDNS 应答，真实 HP 打印机出纸仍待硬件实测。
 
 ### 3. GitHub Actions 自动编译（可选）
 
@@ -155,7 +155,7 @@ GitHub 只会运行仓库根目录下的 `.github/workflows/`，请根据实际�
 1. **host**：主机编译并运行 `tests/run.sh` 与 `node tests/check_web.cjs`，上传 `printbridge-host-x86_64` 产物。
 2. **openwrt**：安装 SDK 所需主机依赖（`gawk`、`unzip`、`file`、`rsync`、`libncurses-dev`、`zstd` 等），交叉编译 `printbridge` 与 `luci-app-printbridge` 两个软件包，校验主程序为 MIPS ELF，生成 `SHA256SUMS`，上传名称形如 `printbridge-openwrt-24.10.8-mipsel_24kc` 的 Artifact，内含两个 `.ipk`（新版本可能为 `.apk`）。
 3. **release**：仅当事件为 `push` 或手动 `workflow_dispatch` 且分支为 `main` 时，在 `host` 与 `openwrt` 成功后运行（`permissions: contents: write`）。下载 OpenWrt 构建产物并校验 `SHA256SUMS`，重新打包 `.tar.gz`，然后通过 `gh release create` 创建 GitHub Release 并上传附件：
-   - Tag 格式：`v<PKG_VERSION>-r<PKG_RELEASE>-<run_number>`，当前为 `v2.4.2-r2-<运行编号>`
+   - Tag 格式：`v<PKG_VERSION>-r<PKG_RELEASE>-<run_number>`，当前为 `v2.4.2-r3-<运行编号>`
    - 附件：`printbridge_*.ipk`、`luci-app-printbridge_*_all.ipk`、`SHA256SUMS`、`printbridge-openwrt-24.10.8-mipsel_24kc.tar.gz`
    - `pull_request` 只编译不发布
 
@@ -216,7 +216,7 @@ instance=PrintBridge USB Printer
 
 - 去掉 Wi-Fi 配网、热点门户和 ESP32 OTA 页面逻辑；网络配置由 OpenWrt 管理，固件升级使用 sysupgrade / LuCI（相关旧页面区块已隐藏，接口返回提示）。
 - IPP 默认使用标准端口 `631`（非 ESP32 测试端口 `18632`）；HTTP 默认 `8080`。
-- 内部 mDNS 仅实现 IPv4 局域网所需的最小子集，不处理 IPv6、legacy unicast 查询等高级情形；需要完整 mDNS 时请关闭内置项并使用 OpenWrt mDNS 服务，或直接手动添加 IPP URI。
+- 内部 mDNS 仅实现 IPv4 局域网所需的最小子集，不处理 IPv6；组播应答固定从主局域网接口（如 `br-lan`）发出，避免被默认路由带到 WAN。需要完整 mDNS 时请关闭内置项并使用 OpenWrt mDNS 服务，或直接手动添加 IPP URI。
 - 自动驱动下载任务状态保存在内存，路由器重启后需重新点击获取（已保存的固件文件永久保留）。
 - 当前环境没有实体 OpenWrt/MT7621 路由器、USB 打印机和真实 HP 固件：
   - 已在本机验证编译、警告零容忍、SHA-256、黄金编码字节、mock HTTP/IPP 端到端流程和网页资源检查；

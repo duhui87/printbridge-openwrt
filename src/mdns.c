@@ -96,51 +96,44 @@ static void dput_name(dbuf_t *d, const char *name)
     dput_u8(d, 0);
 }
 
-static size_t rr_begin(dbuf_t *d, const char *name, uint16_t type)
+static size_t rr_begin(dbuf_t *d, const char *name, uint16_t type,
+                       bool cache_flush)
 {
     dput_name(d, name);
     dput_u16(d, type);
-    dput_u16(d, 1); /* IN */
+    /* mDNS unique records set the cache-flush bit in the class field. */
+    dput_u16(d, cache_flush ? 0x8001 : 1);
     dput_u32(d, DNS_TTL);
     size_t lenpos = d->n;
     dput_u16(d, 0);
     return lenpos;
 }
 
-static void rr_end(dbuf_t *d, size_t lenpos, uint16_t ancount, uint16_t arcount)
+static void rr_end(dbuf_t *d, size_t lenpos)
 {
-    /* Patch rdlength and header counts (helper only used with fixed layout). */
     if (d->overflow)
         return;
     size_t rdlen = d->n - (lenpos + 2);
     d->b[lenpos] = (uint8_t)(rdlen >> 8);
     d->b[lenpos + 1] = (uint8_t)rdlen;
-    if (ancount != 0xffff) {
-        d->b[6] = (uint8_t)(ancount >> 8);
-        d->b[7] = (uint8_t)ancount;
-    }
-    if (arcount != 0xffff) {
-        d->b[10] = (uint8_t)(arcount >> 8);
-        d->b[11] = (uint8_t)arcount;
-    }
 }
 
 static uint16_t add_ptr(dbuf_t *d, const char *name, const char *target)
 {
-    size_t lp = rr_begin(d, name, TYPE_PTR);
+    size_t lp = rr_begin(d, name, TYPE_PTR, false);
     dput_name(d, target);
-    rr_end(d, lp, 0xffff, 0xffff);
+    rr_end(d, lp);
     return 1;
 }
 
 static uint16_t add_srv(dbuf_t *d, uint16_t port)
 {
-    size_t lp = rr_begin(d, inst_fqdn, TYPE_SRV);
+    size_t lp = rr_begin(d, inst_fqdn, TYPE_SRV, true);
     dput_u16(d, 0); /* priority */
     dput_u16(d, 0); /* weight */
     dput_u16(d, port);
     dput_name(d, host_fqdn);
-    rr_end(d, lp, 0xffff, 0xffff);
+    rr_end(d, lp);
     return 1;
 }
 
@@ -189,9 +182,9 @@ static uint16_t add_txt(dbuf_t *d)
     snprintf(tmp, sizeof tmp, "UUID=%s", uuid);
     tn += txt_item(txt + tn, sizeof txt - tn, tmp);
 
-    size_t lp = rr_begin(d, inst_fqdn, TYPE_TXT);
+    size_t lp = rr_begin(d, inst_fqdn, TYPE_TXT, true);
     dput_bytes(d, txt, tn);
-    rr_end(d, lp, 0xffff, 0xffff);
+    rr_end(d, lp);
     return 1;
 }
 
@@ -200,9 +193,9 @@ static uint16_t add_a(dbuf_t *d)
     struct in_addr a;
     if (inet_pton(AF_INET, ip_str, &a) != 1)
         return 0;
-    size_t lp = rr_begin(d, host_fqdn, TYPE_A);
+    size_t lp = rr_begin(d, host_fqdn, TYPE_A, true);
     dput_bytes(d, &a.s_addr, 4);
-    rr_end(d, lp, 0xffff, 0xffff);
+    rr_end(d, lp);
     return 1;
 }
 
@@ -242,58 +235,75 @@ static bool read_name(const uint8_t *p, size_t len, size_t *off,
         }
         o += 1 + c;
     }
-    if (w >= cap)
-        w = cap - 1;
-    out[w] = 0;
+    if (cap == 0)
+        return false;
+    out[w < cap ? w : cap - 1] = 0;
     *off = end_off ? end_off : o;
     return true;
 }
 
+static void patch_counts(dbuf_t *d, uint16_t ancount, uint16_t arcount)
+{
+    d->b[6] = (uint8_t)(ancount >> 8);
+    d->b[7] = (uint8_t)ancount;
+    d->b[10] = (uint8_t)(arcount >> 8);
+    d->b[11] = (uint8_t)arcount;
+}
+
 static size_t build_answer(uint8_t *out, size_t cap, uint16_t id,
-                           const char *qname, uint16_t qtype,
-                           const uint8_t *raw_question, size_t qlen)
+                           const char *qname, uint16_t qtype, uint16_t qclass,
+                           bool include_question)
 {
     dbuf_t d;
     memset(&d, 0, sizeof d);
     dput_u16(&d, id);
     dput_u16(&d, 0x8400); /* QR + AA */
-    dput_u16(&d, qlen ? 1 : 0);
+    dput_u16(&d, include_question ? 1 : 0);
     dput_u16(&d, 0); /* answers patched below */
     dput_u16(&d, 0); /* authority */
-    dput_u16(&d, 0); /* additional */
-    if (qlen)
-        dput_bytes(&d, raw_question, qlen);
-
-    char svc[128] = "_ipp._tcp.local";
-    char subu[128] = "_universal._sub._ipp._tcp.local";
-    char subp[128] = "_print._sub._ipp._tcp.local";
-    uint16_t answers = 0;
-    bool is_ptr = !qtype || qtype == TYPE_PTR || qtype == TYPE_ANY;
-
-    if (qname[0] && is_ptr) {
-        if (!strcasecmp(qname, svc))
-            answers += add_ptr(&d, svc, inst_fqdn);
-        else if (!strcasecmp(qname, subu))
-            answers += add_ptr(&d, subu, inst_fqdn);
-        else if (!strcasecmp(qname, subp))
-            answers += add_ptr(&d, subp, inst_fqdn);
+    dput_u16(&d, 0); /* additional patched below */
+    if (include_question) {
+        dput_name(&d, qname);
+        dput_u16(&d, qtype);
+        dput_u16(&d, qclass & 0x7fff);
     }
-    if (qname[0] && (!strcasecmp(qname, inst_fqdn)) &&
-        (!qtype || qtype == TYPE_SRV || qtype == TYPE_ANY))
-        answers += add_srv(&d, (uint16_t)g_cfg.ipp_port);
-    if (qname[0] && (!strcasecmp(qname, inst_fqdn)) &&
-        (!qtype || qtype == TYPE_TXT || qtype == TYPE_ANY))
-        answers += add_txt(&d);
-    if (qname[0] && (!strcasecmp(qname, host_fqdn)) &&
-        (!qtype || qtype == TYPE_A || qtype == TYPE_ANY))
-        answers += add_a(&d);
 
-    if (d.overflow)
+    uint16_t answers = 0;
+    uint16_t additional = 0;
+    bool is_any = qtype == TYPE_ANY;
+    bool is_ptr = qtype == TYPE_PTR || is_any;
+
+    const char *svc = NULL;
+    if (!strcasecmp(qname, "_ipp._tcp.local"))
+        svc = "_ipp._tcp.local";
+    else if (!strcasecmp(qname, "_universal._sub._ipp._tcp.local"))
+        svc = "_universal._sub._ipp._tcp.local";
+    else if (!strcasecmp(qname, "_print._sub._ipp._tcp.local"))
+        svc = "_print._sub._ipp._tcp.local";
+
+    if (qname[0] && svc && is_ptr) {
+        answers += add_ptr(&d, svc, inst_fqdn);
+        additional += add_srv(&d, (uint16_t)g_cfg.ipp_port);
+        additional += add_txt(&d);
+        additional += add_a(&d);
+    } else if (qname[0] && !strcasecmp(qname, "_services._dns-sd._udp.local") &&
+               is_ptr) {
+        answers += add_ptr(&d, "_services._dns-sd._udp.local", "_ipp._tcp.local");
+    } else if (qname[0] && !strcasecmp(qname, inst_fqdn)) {
+        if (!qtype || qtype == TYPE_SRV || is_any)
+            answers += add_srv(&d, (uint16_t)g_cfg.ipp_port);
+        if (!qtype || qtype == TYPE_TXT || is_any)
+            answers += add_txt(&d);
+        if (qtype == TYPE_SRV || is_any)
+            additional += add_a(&d);
+    } else if (qname[0] && !strcasecmp(qname, host_fqdn)) {
+        if (!qtype || qtype == TYPE_A || is_any)
+            answers += add_a(&d);
+    }
+
+    if (d.overflow || !answers || d.n > cap)
         return 0;
-    d.b[6] = (uint8_t)(answers >> 8);
-    d.b[7] = (uint8_t)answers;
-    if (d.n > cap)
-        return 0;
+    patch_counts(&d, answers, additional);
     memcpy(out, d.b, d.n);
     return d.n;
 }
@@ -304,8 +314,8 @@ static size_t build_announce(uint8_t *out, size_t cap)
     memset(&d, 0, sizeof d);
     dput_u16(&d, 0);
     dput_u16(&d, 0x8400);
-    dput_u16(&d, 0);
-    dput_u16(&d, 0);
+    dput_u16(&d, 0); /* QDCOUNT */
+    dput_u16(&d, 0); /* ANCOUNT patched below */
     dput_u16(&d, 0);
     dput_u16(&d, 0);
     uint16_t answers = 0;
@@ -317,8 +327,7 @@ static size_t build_announce(uint8_t *out, size_t cap)
     answers += add_a(&d);
     if (d.overflow || d.n > cap)
         return 0;
-    d.b[6] = (uint8_t)(answers >> 8);
-    d.b[7] = (uint8_t)answers;
+    patch_counts(&d, answers, 0);
     memcpy(out, d.b, d.n);
     return d.n;
 }
@@ -356,7 +365,6 @@ static void handle_query(const uint8_t *pkt, size_t len,
     uint8_t out[1400];
 
     for (uint16_t qi = 0; qi < qd && qi < 16; qi++) {
-        size_t qstart = off;
         char qname[160] = {0};
         if (!read_name(pkt, len, &off, qname, sizeof qname))
             break;
@@ -367,24 +375,21 @@ static void handle_query(const uint8_t *pkt, size_t len,
         off += 4;
         if ((qclass & 0x7fff) != 1)
             continue;
-        bool unicast_asked = (qclass & 0x8000) != 0;
-        (void)unicast_asked;
 
-        uint16_t id = ntohs(from->sin_port) == MDNS_PORT
-                          ? 0
-                          : (uint16_t)((pkt[0] << 8) | pkt[1]);
-        size_t qlen = off - qstart;
-        if (qlen > 300)
-            qlen = 300;
-        size_t n = build_answer(out, sizeof out, id, qname, qtype,
-                                pkt + qstart, qlen);
+        bool legacy = ntohs(from->sin_port) != MDNS_PORT;
+        bool unicast_asked = (qclass & 0x8000) != 0;
+        bool unicast_reply = legacy || unicast_asked;
+        uint16_t id = legacy ? (uint16_t)((pkt[0] << 8) | pkt[1]) : 0;
+
+        size_t n = build_answer(out, sizeof out, id, qname, qtype, qclass,
+                                legacy);
         if (!n)
             continue;
-        if (ntohs(from->sin_port) == MDNS_PORT) {
-            send_multicast(out, n);
-        } else {
+        if (unicast_reply) {
             sendto(sock_fd, out, n, 0, (const struct sockaddr *)from,
                    sizeof *from);
+        } else {
+            send_multicast(out, n);
         }
     }
 }
@@ -393,11 +398,24 @@ static void *mdns_worker(void *arg)
 {
     (void)arg;
     uint8_t buf[1500];
-    announce();
-    int64_t last = pb_monotonic_ms();
+    int64_t start = pb_monotonic_ms();
+    int64_t last = start;
+    int burst = 0;
     for (;;) {
+        int64_t now = pb_monotonic_ms();
+        if (burst < 3) {
+            if (now - start >= (int64_t)burst * 1000LL) {
+                announce();
+                last = now;
+                burst++;
+            }
+        } else if (now - last >= ANN_INTERVAL * 1000LL) {
+            announce();
+            last = now;
+        }
+
         struct pollfd pfd = {.fd = sock_fd, .events = POLLIN};
-        int rc = poll(&pfd, 1, 1000);
+        int rc = poll(&pfd, 1, 200);
         if (rc > 0 && (pfd.revents & POLLIN)) {
             struct sockaddr_in from;
             socklen_t fl = sizeof from;
@@ -405,10 +423,6 @@ static void *mdns_worker(void *arg)
                                  (struct sockaddr *)&from, &fl);
             if (n > 0)
                 handle_query(buf, (size_t)n, &from);
-        }
-        if (pb_monotonic_ms() - last >= ANN_INTERVAL * 1000LL) {
-            last = pb_monotonic_ms();
-            announce();
         }
     }
     return NULL;
@@ -457,6 +471,21 @@ bool mdns_start(void)
     setsockopt(fd, IPPROTO_IP, IP_MULTICAST_TTL, &ttl, sizeof ttl);
     setsockopt(fd, IPPROTO_IP, IP_MULTICAST_LOOP, &one, sizeof one);
 
+    /* On a router the default route is usually WAN; pin mDNS egress to the
+       selected LAN interface so announcements and multicast replies do not
+       leave through WAN instead of reaching LAN/Wi-Fi clients. */
+    struct in_addr ifaddr;
+    memset(&ifaddr, 0, sizeof ifaddr);
+    inet_pton(AF_INET, ip, &ifaddr);
+    if (setsockopt(fd, IPPROTO_IP, IP_MULTICAST_IF, &ifaddr, sizeof ifaddr) != 0)
+        LOGW("mDNS 设置组播出口接口失败: %s", strerror(errno));
+#ifdef SO_BINDTODEVICE
+    if (ifname[0] &&
+        setsockopt(fd, SOL_SOCKET, SO_BINDTODEVICE, ifname,
+                   strlen(ifname) + 1) != 0)
+        LOGW("mDNS 绑定接口 %s 失败: %s", ifname, strerror(errno));
+#endif
+
     struct sockaddr_in sa;
     memset(&sa, 0, sizeof sa);
     sa.sin_family = AF_INET;
@@ -470,10 +499,16 @@ bool mdns_start(void)
     struct ip_mreq mreq;
     memset(&mreq, 0, sizeof mreq);
     inet_pton(AF_INET, MDNS_ADDR, &mreq.imr_multiaddr);
-    inet_pton(AF_INET, ip, &mreq.imr_interface);
+    mreq.imr_interface = ifaddr;
     if (setsockopt(fd, IPPROTO_IP, IP_ADD_MEMBERSHIP, &mreq, sizeof mreq) != 0) {
+        LOGW("mDNS 在 %s 加入组播组失败: %s", ifname, strerror(errno));
         memset(&mreq.imr_interface, 0, sizeof mreq.imr_interface);
-        setsockopt(fd, IPPROTO_IP, IP_ADD_MEMBERSHIP, &mreq, sizeof mreq);
+        if (setsockopt(fd, IPPROTO_IP, IP_ADD_MEMBERSHIP, &mreq,
+                       sizeof mreq) != 0) {
+            LOGW("mDNS 无法加入组播组: %s", strerror(errno));
+            close(fd);
+            return false;
+        }
     }
     sock_fd = fd;
     pthread_t tid;
@@ -484,6 +519,7 @@ bool mdns_start(void)
         return false;
     }
     pthread_detach(tid);
-    LOGI("mDNS 已发布 %s 端口 %d（%s）", inst_fqdn, g_cfg.ipp_port, ip);
+    LOGI("mDNS 已发布 %s 端口 %d（%s，接口 %s）", inst_fqdn, g_cfg.ipp_port,
+         ip, ifname);
     return true;
 }

@@ -4,7 +4,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=printbridge
 PKG_VERSION:=2.4.2
-PKG_RELEASE:=2
+PKG_RELEASE:=3
 PKG_LICENSE:=PolyForm-Noncommercial-1.0.0 GPL-2.0-or-later
 PKG_MAINTAINER:=DWCD-Bingo
 
