@@ -29,21 +29,19 @@ if (!html.includes('OpenWrt')) {
   throw new Error('OpenWrt title/status text missing');
 }
 
-const wxIds = ['wxGuide', 'wxGuideText', 'wxKeyWarn', 'wxLink', 'wxCopy', 'wxClose', 'wxCopyMsg'];
-for (const id of wxIds) {
-  if (!ids.has(id)) throw new Error('missing WeChat guide DOM id: ' + id);
-}
 const scriptText = script[1];
-for (const marker of ['MicroMessenger', '用其它应用打开', '在 Safari 中打开', "execCommand('copy')", '链接已复制']) {
-  if (!scriptText.includes(marker)) throw new Error('missing WeChat guide patch: ' + marker);
+const fileInput = html.match(/<input\b[^>]*\bid="file"[^>]*>/);
+if (!fileInput) throw new Error('missing file input');
+if (/\baccept\s*=/.test(fileInput[0])) {
+  throw new Error('file input must not restrict accept (blocks WeChat file picker)');
 }
-const wxPos = scriptText.indexOf('MicroMessenger');
-const hashPos = scriptText.indexOf('location.hash.replace');
-if (wxPos < 0 || hashPos < 0 || wxPos > hashPos) {
-  throw new Error('WeChat guide must capture location.href before hash stripping');
+for (const marker of ['fileKind', 'normalizeImage', 'MicroMessenger', "removeAttribute('multiple')"]) {
+  if (!scriptText.includes(marker)) throw new Error('missing WeChat file picker patch: ' + marker);
 }
-if (!html.includes('微信内打开时如无法打印')) {
-  throw new Error('missing WeChat QR hint');
+if (!html.includes('可直接选择微信或手机中的文件')) throw new Error('missing WeChat file hint');
+if (!ids.has('fileHint')) throw new Error('missing fileHint DOM id');
+if (html.includes('wxGuide') || scriptText.includes("execCommand('copy')")) {
+  throw new Error('old WeChat browser guidance should be removed');
 }
 
 for (const name of ['pdf.gz', 'worker.gz', 'assets/bingo-wechat.jpg']) {

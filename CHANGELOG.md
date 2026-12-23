@@ -4,12 +4,15 @@
 
 发布工作流（`.github/workflows/build.yml` 的 `release` Job）在创建 GitHub Release 时，会从本文件提取与当前 `PKG_VERSION` / `PKG_RELEASE` 匹配的 `## v<版本>-r<发布号>` 小节，并自动放在 Release 说明最前面。因此每次修改代码、配置示例、文档或工作流后，都应同步更新对应小节和 `README.md` / `docs/`；如果缺少匹配小节，工作流会退回只显示通用构建与安装说明。
 
-## v2.4.2-r6
+## v2.4.2-r7
 
-- **微信内置浏览器打开引导**：网页检测到微信 UA（`MicroMessenger`）时，在页面顶部显示可关闭的提示条，说明微信内置浏览器可能无法正常打印，并按平台提示从右上角 `···` 菜单手动选择“用其它应用打开”（Android）或“在 Safari 中打开”（iOS）等外部浏览器。网页无法强制微信跳转外部浏览器，本地 IP 也无法使用微信 JS-SDK。
-- **复制链接回退**：提示条提供包含当前地址与 `#k=` 访问码的完整链接只读输入框（在原有 hash 清理逻辑之前捕获 `location.href`），以及“复制链接”按钮；优先使用安全上下文 Clipboard API，HTTP 局域网下自动回退到选中输入框 + `document.execCommand('copy')`，失败时提示手动全选复制。链接含访问码时显示“请勿转发”提醒。
-- **二维码区域提示**：在二维码说明中补充微信内打开时从右上角菜单选择“用其它应用打开”或“在浏览器打开”的引导。
-- 更新 `tests/check_web.cjs` 校验微信提示 DOM、关键文案、复制回退逻辑以及 `location.href` 捕获顺序；`README.md` 增加使用说明并更新版本引用；`openwrt/package/printbridge/Makefile` 将 `PKG_RELEASE` 提升为 `6`。
+- 修复微信内置浏览器中网页“选择文件”只能拍照/选相册、无法选择微信或手机中的 PDF/图片的问题：
+  - 移除 `#file` 的 `accept` 属性限制（微信 / 企业微信 Android WebView 带 `accept` 时会把文件选择器退化为仅拍照/相册，或提示没有应用可执行此操作），改为选择文件后由脚本按扩展名与 MIME 双重校验，仅接受 JPG / JPEG / PNG / PDF，兼容微信文件选择器返回空 MIME 或 `application/octet-stream` 的情况。
+  - 对来自微信/手机且未带图片 MIME 的 JPG / PNG，按扩展名补全为 `image/jpeg` 或 `image/png` 后再生成预览；PDF 按 `application/pdf` 或 `.pdf` 扩展名识别并单独处理，避免微信内选择 PDF 无反应或无法预览。
+  - 针对 Android 微信 WebView 不支持 `multiple` 多选、选择多文件可能不触发 `change` 的问题，检测到 Android 微信 UA 时自动移除 `multiple`，并提示微信内一次选择一个文件；其他浏览器保留多图批量打印。
+  - 页面文件选择说明更新为“支持 JPG / PNG / PDF，可直接选择微信或手机中的文件”，并增加不支持格式的明确提示；`tests/check_web.cjs` 增加无 `accept` 限制、微信兼容脚本、文件类型校验和旧引导已移除的检查。
+  - 撤销此前 `v2.4.2-r6` 误加的“微信内置浏览器打开引导/复制链接/二维码提示”页面改动（对应发布与标签已撤回），改为在文件选择环节兼容微信。
+- `README.md` 更新使用说明与版本引用；`openwrt/package/printbridge/Makefile` 将 `PKG_RELEASE` 提升为 `7`。
 
 ## v2.4.2-r5
 
