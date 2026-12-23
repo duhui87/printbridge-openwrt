@@ -162,6 +162,23 @@ jobs:
           TAG="v${PB_VERSION}-r${PB_RELEASE}-${GITHUB_RUN_NUMBER}"
           echo "Release tag: $TAG"
 
+          CHANGELOG_SECTION="release-notes-changelog.md"
+          : > "$CHANGELOG_SECTION"
+          if [ -f CHANGELOG.md ]; then
+            awk -v ver="v${PB_VERSION}-r${PB_RELEASE}" '
+              { line = $0; sub(/\r$/, "", line) }
+              line == "## " ver { found = 1; print; next }
+              found && line ~ /^## / { exit }
+              found { print }
+            ' CHANGELOG.md > "$CHANGELOG_SECTION"
+          fi
+          if [ -s "$CHANGELOG_SECTION" ]; then
+            echo "Using CHANGELOG.md section for v${PB_VERSION}-r${PB_RELEASE}"
+          else
+            echo "No CHANGELOG.md section for v${PB_VERSION}-r${PB_RELEASE}; using generic release notes"
+            rm -f "$CHANGELOG_SECTION"
+          fi
+
           (cd release && sha256sum -c SHA256SUMS)
           tar -C release -czf "printbridge-openwrt-${OPENWRT_VERSION}-${OPENWRT_ARCH}.tar.gz" .
 
@@ -170,6 +187,10 @@ jobs:
           ASSETS=("${PKGS[@]}" release/SHA256SUMS "printbridge-openwrt-${OPENWRT_VERSION}-${OPENWRT_ARCH}.tar.gz")
 
           {
+            if [ -s "$CHANGELOG_SECTION" ]; then
+              cat "$CHANGELOG_SECTION"
+              printf '\n---\n\n'
+            fi
             printf 'Automated build from commit %s with OpenWrt %s SDK (%s, %s).\n\n' \
               "$GITHUB_SHA" "$OPENWRT_VERSION" "$OPENWRT_TARGET" "$OPENWRT_ARCH"
             cat <<'EOF'
