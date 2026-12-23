@@ -1,0 +1,131 @@
+name: Build PrintBridge
+
+on:
+  push:
+    paths:
+      - '**'
+      - '.github/workflows/build.yml'
+  pull_request:
+    paths:
+      - '**'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+    inputs:
+      openwrt_version:
+        description: 'OpenWrt release version (ramips/mt7621 SDK)'
+        required: true
+        default: '24.10.8'
+        type: string
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  OPENWRT_VERSION: ${{ github.event.inputs.openwrt_version || '24.10.8' }}
+  OPENWRT_TARGET: ramips/mt7621
+  OPENWRT_ARCH: mipsel_24kc
+
+jobs:
+  host:
+    name: Host build and tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build and run host tests
+        run: |
+          make
+          sh tests/run.sh
+
+      - name: Validate generated web UI
+        run: node tests/check_web.cjs
+
+      - name: Upload host binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: printbridge-host-x86_64
+          path: printbridge
+          if-no-files-found: error
+
+  openwrt:
+    name: OpenWrt SDK build (mipsel_24kc)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install OpenWrt SDK host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential gawk unzip file rsync libncurses-dev \
+            zstd xz-utils ca-certificates curl
+
+      - name: Download and verify OpenWrt SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$OPENWRT_VERSION" in
+            *[!0-9.]*|'')
+              echo "Invalid OpenWrt version: $OPENWRT_VERSION" >&2
+              exit 1
+              ;;
+          esac
+
+          BASE="https://downloads.openwrt.org/releases/${OPENWRT_VERSION}/targets/${OPENWRT_TARGET}"
+          SDK_FILE="$(curl -fsSL "$BASE/" | grep -oE 'openwrt-sdk-[^"<> ]+Linux-x86_64\.tar\.(xz|zst)' | head -n1 || true)"
+          if [ -z "$SDK_FILE" ]; then
+            echo "OpenWrt SDK not found under $BASE/" >&2
+            exit 1
+          fi
+          echo "SDK archive: $SDK_FILE"
+
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$SDK_FILE" "$BASE/$SDK_FILE"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/sha256sums" "$BASE/sha256sums"
+          (cd "$RUNNER_TEMP" && grep -F " *${SDK_FILE}" sha256sums | sha256sum -c -)
+
+          mkdir -p "$RUNNER_TEMP/sdk"
+          case "$SDK_FILE" in
+            *.tar.zst) tar --zstd -xf "$RUNNER_TEMP/$SDK_FILE" -C "$RUNNER_TEMP/sdk" --strip-components=1 ;;
+            *.tar.xz)  tar -xJf "$RUNNER_TEMP/$SDK_FILE" -C "$RUNNER_TEMP/sdk" --strip-components=1 ;;
+            *) echo "Unsupported SDK archive: $SDK_FILE" >&2; exit 1 ;;
+          esac
+
+      - name: Compile printbridge with OpenWrt SDK
+        env:
+          PB_SRC_DIR: ${{ github.workspace }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="$RUNNER_TEMP/sdk"
+          rm -rf "$SDK/package/printbridge"
+          mkdir -p "$SDK/package/printbridge"
+          cp -a "$PB_SRC_DIR/openwrt/package/printbridge/." "$SDK/package/printbridge/"
+
+          cd "$SDK"
+          make defconfig
+          make package/printbridge/compile V=s -j"$(nproc)"
+
+          mkdir -p "$RUNNER_TEMP/dist"
+          find bin/packages -type f \( -name 'printbridge_*.ipk' -o -name 'printbridge_*.apk' \) \
+            -exec cp -v {} "$RUNNER_TEMP/dist/" \;
+          test -n "$(ls -A "$RUNNER_TEMP/dist")"
+
+          BIN="$(find build_dir -type f -path '*/.pkgdir/printbridge/usr/sbin/printbridge' | head -n1)"
+          test -n "$BIN"
+          file "$BIN"
+          file "$BIN" | grep -q 'MIPS'
+          (cd "$RUNNER_TEMP/dist" && sha256sum printbridge_* > SHA256SUMS && sha256sum -c SHA256SUMS)
+          ls -lh "$RUNNER_TEMP/dist"
+
+      - name: Upload OpenWrt package
+        uses: actions/upload-artifact@v4
+        with:
+          name: printbridge-openwrt-${{ env.OPENWRT_VERSION }}-${{ env.OPENWRT_ARCH }}
+          path: ${{ runner.temp }}/dist/*
+          if-no-files-found: error

@@ -1,0 +1,7 @@
+# Host build outputs
+*.o
+/printbridge
+
+# Python caches
+__pycache__/
+*.pyc

@@ -1,0 +1,476 @@
+<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PrintBridge · 局域网打印</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#eff2f5;color:#172f3e;max-width:600px;padding:22px 15px 48px;font:16px/1.6 system-ui,sans-serif}
+section{border:1px solid #dce3e8;background:white;border-radius:18px;margin:14px 0;padding:18px}h1,h3,p{margin:6px 0}small,.hint{color:#546776;font-size:14px}b{color:#08765f}button,input{font:inherit;padding:11px;border-radius:9px;width:100%;margin:6px 0}input{border:1px solid #bccad0;min-width:0}button{background:#153949;border:0;color:white;cursor:pointer;font-weight:600}button:disabled{opacity:.4}#go{background:#007a60}canvas{width:146px;display:block;margin:16px auto;box-shadow:0 1px 10px #1232}summary{cursor:pointer}div.row{display:flex;gap:8px;align-items:center}#pg{width:80px}a{color:#006d61}
+#banner{padding:14px;border-radius:12px;margin:12px 0;overflow-wrap:anywhere}#phase{color:inherit;display:block;font-size:18px}.yes{background:#dcf7ea;color:#005f47}.bad{background:#ffeae6;color:#973721}.wait{background:#fff3d7;color:#764906}#lan{font-size:14px;margin:4px 0}#addr{font-weight:700;font-size:20px}select{font:inherit;width:100%;border:1px solid #bccad0;padding:11px;border-radius:9px;background:white;color:#153949}#refresh{width:84px;flex:none;background:#e7eff4;color:#153949}summary{font-weight:600}#scanmsg,#note{display:block;margin:5px 0}
+summary{cursor:pointer;font-weight:650}summary::marker{color:#077962}details p, #stage, #health, #commands {overflow-wrap:anywhere;white-space:pre-line}
+dl{display:grid;grid-template-columns:5em 1fr;gap:6px}dd{margin:0;overflow-wrap:anywhere}dt{color:#61717e}textarea{width:100%;height:10em}#stage{color:#85440d}
+#detected,#idcard{margin:10px 0;font-size:14px}#idcard{padding:11px 14px;border-radius:12px}
+label.chk{display:flex;gap:8px;align-items:flex-start;margin:10px 0 2px;font-size:14px;color:#3c4f5c;line-height:1.45;cursor:pointer}
+label.chk input{width:auto;flex:none;padding:0;margin:4px 0 0;accent-color:#007a60}
+label.chk span{flex:1}
+#qrbox{margin:10px 0 2px;padding:12px;border-radius:12px;background:#f4f8fa;text-align:center}
+#qrSvg{width:164px;height:164px;margin:0 auto 6px}
+#qrSvg svg{width:100%;height:100%;display:block}
+#qrbox small{display:block}
+#autoState{display:block;margin:6px 0 0}.okText{color:#08765f}.badText{color:#973721}
+#pages{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+#pages input{padding:7px 9px;margin:0;width:64px;text-align:center}
+#pages input#range{width:180px;text-align:left}
+.row2{display:flex;gap:8px}.row2 button{flex:1}
+#stop{background:#8d3b2b}
+#dlMask{position:fixed;inset:0;z-index:99;background:rgba(9,26,36,.48);display:flex;align-items:center;justify-content:center;padding:22px}
+#dlMask[hidden]{display:none}
+.dlBox{width:100%;max-width:320px;background:#fff;border-radius:20px;padding:26px 22px 22px;text-align:center;box-shadow:0 20px 55px #0a1c2640;animation:dlpop .22s ease-out}
+@keyframes dlpop{from{opacity:0;transform:scale(.92) translateY(8px)}to{opacity:1;transform:none}}
+#dlSpin,#otaSpin{width:48px;height:48px;margin:2px auto 14px;border:4px solid #dbe7ec;border-top-color:#00856a;border-radius:50%;animation:dlrot .8s linear infinite}
+@keyframes dlrot{to{transform:rotate(360deg)}}
+#dlIcon,#otaIcon{width:54px;height:54px;margin:2px auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;line-height:1;color:#fff;animation:dlpop .25s ease-out}
+#dlIcon.ok,#otaIcon.ok{background:#07936f}#dlIcon.bad,#otaIcon.bad{background:#c4472c}
+#dlTitle,#otaTitle{display:block;font-size:18px;color:#172f3e;margin:0 0 6px}
+#dlText,#otaText{margin:0;color:#546776;font-size:14px;overflow-wrap:anywhere}
+#dlNote,#otaNote{margin:12px 0 0;color:#7b8b96;font-size:12px}
+#dlClose,#otaClose{margin:16px 0 0}
+#otaBarWrap{height:8px;border-radius:99px;background:#e3ecef;margin:14px 0 6px;overflow:hidden}
+#otaBar{height:100%;width:0;background:#00856a;border-radius:99px;transition:width .4s ease}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){#dlSpin,#otaSpin{animation:none}.dlBox,#dlIcon,#otaIcon{animation:none}}
+#supportFoot{margin:22px 0 0;text-align:center}
+#supportOpen{width:auto;color:#694511;background:#fff5dd;border:1px solid #e6d4ac;padding:8px 20px;border-radius:24px;font-size:15px}
+#supportBox{width:min(360px,92vw);max-height:92vh;max-height:92dvh;overflow:auto;padding:22px;border:0;border-radius:22px;color:#172f3e;text-align:center;box-shadow:0 18px 68px #10283240}
+#supportBox::backdrop{background:rgb(9 27 34 / 52%)}
+#supportBox h3{margin:0 0 8px;font-size:19px}
+#supportBox p{font-size:15px;line-height:1.6}
+#supportBox img{display:block;width:min(100%,290px,47vh);height:auto;aspect-ratio:1;margin:14px auto 8px;border-radius:12px}
+#supportClose{margin:14px 0 0;background:#edf2f4;color:#153949}
+</style>
+<small>ESP32-S3　 /　局域网打印 · V{{PROJECT_VER}} · 正式版</small><h1>PrintBridge <small> / 局域网打印</small></h1>
+<section id="login"><h3>连接打印机</h3><input id="key" type="password" autocomplete="off" placeholder="输入打印访问码"><button id="enter">进入</button><span id="err"></span><small class="hint">输对一次后，本设备会自动记住访问码。</small></section>
+<main hidden id="panel"><section><b id="state"></b><button id="signOut">退出并忘记访问码</button><p id="count" class="hint"></p><div id="idcard" hidden></div><div id="banner" aria-live="polite"><b id="phase"></b><div id="lan"></div><a id="addr" hidden></a></div><div id="qrbox" hidden><div id="qrSvg" role="img" aria-label="局域网访问二维码"></div><small>手机切回家庭 Wi-Fi 后扫一扫，直达本页（二维码已包含访问码）</small></div></section>
+<section id="wifiSec" hidden><h3>连接家里的 Wi-Fi</h3><p id="aphelp" class="hint"></p><div id="setup"><details id="options"><summary>选择或更换网络</summary><div class="row" id="scanRow"><select aria-label="附近的无线网络" id="picker"><option value="">选择附近的 Wi-Fi</option></select><button id="refresh">重扫</button></div><small id="scanmsg"></small><input id="ssid" placeholder="或手动输入网络名称" autocapitalize="none" autocorrect="off"><input type="password" id="pass" placeholder="Wi-Fi 密码" autocomplete="off"><label class="chk" id="autoWrap" hidden><input type="checkbox" id="autoConsent"><span id="autoConsentText"></span></label><button id="save">保存并连接</button></details><small id="note"></small><small id="autoState" role="status" hidden></small><button id="cancelDriver" hidden>取消后台下载</button></div></section>
+<section id="runtime" hidden><h3>下载打印机官方驱动</h3><small id="where"></small>
+<div id="detected" class="yes" hidden></div>
+<select id="driverPick" hidden aria-label="选择打印机品牌和型号"><option value="">请选择打印机品牌和型号</option></select>
+<button id="autoDriver" disabled>下载官方驱动并启用</button><small id="autoHelp"></small>
+<input type="file" id="plugin" accept=".plugin,.fw,.gz"><button id="import1020">校验并保存官方驱动</button><p id="result" role="status"></p>
+<p class="hint" id="licHint"><a href="https://developers.hp.com/hp-linux-imaging-and-printing/binary_plugin.html" target="_blank" rel="noopener">HP 插件许可说明</a> · 驱动文件由设备直接从官方源获取，校验通过后保存，不随固件分发</p></section>
+<section><h3>网页打印</h3><small>A4 · 黑白 · 文件仅在当前浏览器中转换；PDF 与多张图片可按页批量打印</small>
+<input type="file" id="file" accept="image/jpeg,image/png,application/pdf" multiple><div id="pages" hidden><span>第 <input type="number" id="pg" value="1" min="1"> / <span id="total"></span> 页</span><span id="rangeWrap"> · 范围 <input id="range" placeholder="留空=全部，如 1-3,5" autocapitalize="off" autocorrect="off" spellcheck="false"></span></div>
+<button id="test">预览测试页</button>
+<canvas id="paper" width="2480" height="3508"></canvas>
+<div class="row2"><button disabled id="go">打印当前页</button><button disabled id="goAll" hidden>批量打印</button></div>
+<button id="stop" hidden>停止后续页面</button><div id="msg" role="status"></div></section>
+<section><details><summary>设备识别与启动诊断</summary>
+<b id="device"></b><p id="stage"></p>
+<dl><dt>USB ID</dt><dd id="usb"></dd><dt>1284 标识</dt><dd id="id1284"></dd><dt>打印语言</dt><dd id="commands"></dd><dt>协议族</dt><dd id="proto"></dd><dt>适配状态</dt><dd id="support"></dd></dl>
+<p id="health" class="hint"></p>
+<small>导出后请先检查内容，再到 GitHub 提交适配申请。仅包含设备与运行状态。</small>
+<button id="export">导出诊断 JSON</button><textarea id="review" readonly hidden></textarea>
+</details></section>
+<section><details><summary>固件升级</summary>
+<p class="hint" id="slot"></p>
+<button id="otaCheck" disabled>在线检查更新</button>
+<small id="otaHelp">从 GitHub Releases 获取最新签名固件，校验通过后自动重启。升级中请勿断电。</small>
+<p id="upgradeStatus" role="status"></p>
+<details><summary>手动上传 .ota（局域网或板子热点）</summary>
+<p class="hint">请先完成打印。可在当前局域网页面直接选择本项目的签名 .ota 文件，无需切换 Wi-Fi。也可连接板子热点后升级。请保持供电和网络连接。</p>
+<input id="release" type="file" accept=".ota"><button id="upgrade" disabled>验证并安装</button>
+</details>
+<details><summary>更新源设置（高级）</summary>
+<input id="otaSrc" placeholder="默认：GitHub 仓库 DWCD-Bingo/ESP32-PrintBridge 最新 Release" autocapitalize="none" autocorrect="off" spellcheck="false">
+<small>留空使用默认 GitHub 仓库；也可填写其他 GitHub Releases API 地址、镜像或 .ota 直链，适合 fork 或自建服务器。</small>
+</details>
+</details></section>
+<small>可断开并重新连接 USB 打印机。惠普 1018 / 1020 首次打印前需上传启动固件（约 42 秒）；HP 1022 无需上传。传输完成后请检查实际出纸。</small>
+<footer id="supportFoot"><button id="supportOpen" type="button" aria-haspopup="dialog">☕ 支持作者</button></footer>
+<dialog id="supportBox" aria-labelledby="supportTitle">
+ <h3 id="supportTitle">请导演 BINGO 喝杯咖啡</h3>
+ <p>老打印机又派上用场了？<br>谢谢你支持我继续适配更多老打印机。</p>
+ <img id="supportImage" alt="导演 BINGO 的微信赞赏码" width="1152" height="1152">
+ <small>微信扫一扫，或保存图片后从微信相册识别。<br>赞赏随心，所有打印功能免费使用。</small>
+ <button id="supportClose" type="button" autofocus>返回打印</button>
+</dialog>
+<div id="dlMask" hidden role="dialog" aria-modal="true" aria-labelledby="dlTitle" aria-describedby="dlText">
+ <div class="dlBox" id="dlBox">
+  <div id="dlSpin" role="status" aria-label="正在下载"></div>
+  <div id="dlIcon" hidden aria-hidden="true"></div>
+  <b id="dlTitle">正在下载官方驱动</b>
+  <p id="dlText" aria-live="polite"></p>
+  <p id="dlNote">下载与使用须遵守厂商插件许可；文件由设备直接从官方源获取，不随固件分发。</p>
+  <button id="dlClose" hidden>关闭</button>
+ </div>
+</div>
+<div id="otaMask" hidden role="dialog" aria-modal="true" aria-labelledby="otaTitle" aria-describedby="otaText">
+ <div class="dlBox" id="otaBox">
+  <div id="otaSpin" role="status" aria-label="正在升级固件"></div>
+  <div id="otaIcon" hidden aria-hidden="true"></div>
+  <b id="otaTitle">正在检查更新</b>
+  <p id="otaText" aria-live="polite"></p>
+  <div id="otaBarWrap" hidden><div id="otaBar"></div></div>
+  <p id="otaNote">仅安装通过项目公钥签名校验的固件；升级期间请保持供电和网络连接。</p>
+  <button id="otaClose" hidden>关闭</button>
+ </div>
+</div></main>
+<script>
+/*QR*/
+/*ENCODER*/
+/*PLUGIN*/
+const $=id=>document.getElementById(id),say=s=>$('msg').textContent=s;
+let key='',loggedIn=false,ok=false,busy=false,rendered=false,doc=null,ver=0,apname='HP1020-Setup';
+/*PANEL*/
+const supportBox=$('supportBox');
+$('supportOpen').onclick=()=>{
+ if(!loggedIn||supportBox.open)return;
+ if(typeof supportBox.showModal!=='function'){window.open('/bingo-wechat.jpg','_blank','noopener');return}
+ if(!$('supportImage').src)$('supportImage').src='/bingo-wechat.jpg';
+ supportBox.showModal();
+};
+$('supportClose').onclick=()=>supportBox.close();
+supportBox.onclick=e=>{
+ if(e.target!==supportBox)return;
+ const r=supportBox.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)supportBox.close();
+};
+function signOut(){
+ if(supportBox.open)supportBox.close();
+ key='';loggedIn=false;ok=false;
+ if(batch)batch.cancel=true;
+ $('key').value='';$('login').hidden=false;$('panel').hidden=true;
+ try{localStorage.removeItem('pbKey')}catch(e){}
+}
+$('signOut').onclick=signOut;
+if(typeof window!=='undefined')window.addEventListener('storage',e=>{
+ if(e.key==='pbKey'&&!e.newValue)signOut();
+});
+async function api(url,body,extra,timeout=0){
+ const ctl=timeout?new AbortController():null;
+ const timer=ctl&&setTimeout(()=>ctl.abort(),timeout);
+ try{
+ const r=await fetch('/'+url,{method:'POST',headers:Object.assign({'X-Print-Key':key},extra||{}),body,signal:ctl?.signal});
+ if(r.status===403)signOut();
+ if(!r.ok){const e=Error(r.status===403?'访问码错误':'请求失败 '+r.status);e.status=r.status;throw e}
+ return await r.text()
+ }finally{if(timer)clearTimeout(timer)}
+}
+function controls(){$('go').disabled=busy||!rendered||!ok;if(typeof updatePrintUI==='function')updatePrintUI()}
+async function state(){
+ if(polling||connecting||scanning)return; polling=true;
+ try{
+ const requestKey=key;
+ const v=JSON.parse(await api('state'));
+ if(!key||key!==requestKey){polling=false;return}
+ if(v.apname)apname=v.apname;
+ if(!loggedIn){loggedIn=true;try{localStorage.setItem('pbKey',key)}catch(e){}}
+ $('login').hidden=true;$('panel').hidden=false;$('err').textContent='';
+ showDevice(v);
+ $('state').textContent=['等待 USB 打印机','启动中，请等待约 42 秒','已就绪','正在发送','USB 初始化或传输失败，请重启打印机和板子','打印机已识别，暂不支持该型号','已就绪 · 上一页已发往 USB','等待下载打印机官方驱动'][v.state];
+ if(v.native_busy&&v.state!==3)$('state').textContent='正在处理系统打印任务';
+ ok=!v.native_busy&&[2,6].includes(v.state);$('count').textContent='本次开机已发送 '+v.jobs+' 页';
+ if(v.convert_ms||v.usb_ms){
+  const sec=ms=>(ms/1000).toFixed(2)+' 秒';
+  $('count').textContent+=' · 上次系统打印：等数据 '+sec(v.net_ms)+'，转换 '+sec(v.convert_ms)+'，USB '+sec(v.usb_ms);
+ }
+ if(!connecting)reportWifi(v);
+ if(v.wifiRecovered)$('note').textContent='新网络连接失败，已恢复上一次可用的 Wi-Fi。';
+ }catch(e){
+  ok=false;
+  if(e.status===403||!loggedIn){
+   loggedIn=false;$('login').hidden=false;$('panel').hidden=true;
+   if(e.status===403){try{localStorage.removeItem('pbKey')}catch(_){}}
+   $('err').textContent=e.status===403?'访问码错误，请重新输入':e.message;
+  }else{
+   $('phase').textContent='与开发板失去连接';$('banner').className='bad';$('addr').hidden=true;$('qrbox').hidden=true;$('lan').textContent='请检查手机当前 Wi-Fi，重新连接 '+apname+' 以确认进度';$('state').textContent='连接中断，正在重试';
+  }
+ }
+ polling=false;controls()
+}
+async function login(){
+ key=$('key').value.trim();
+ if(!key){$('err').textContent='请输入打印访问码';return}
+ $('err').textContent='';await state();
+}
+$('enter').onclick=login;
+$('key').onkeydown=e=>{if(e.key==='Enter')login()};
+(function(){
+ let fromHash='';
+ try{
+  const raw=location.hash.replace(/^#/,'');
+  if(raw){const h=new URLSearchParams(raw);fromHash=(h.get('k')||'').trim();if(fromHash)history.replaceState(null,'',location.pathname+location.search)}
+ }catch(e){}
+ let saved='';try{saved=localStorage.getItem('pbKey')||''}catch(e){}
+ const k=fromHash||saved;
+ if(k)setTimeout(()=>{key=k;$('key').value=k;state()},0);
+})();
+setInterval(()=>{if(!busy&&$('login').hidden&&loggedIn)state()},2500);
+let scanned=false,scanning=false,connecting=false,polling=false,wasSuccess=false,qrFor='';
+function reportWifi(v){
+ const success=v.phase==='online'&&v.ip!=='0.0.0.0';
+ const name=v.ssid||'';
+ const failures={201:'找不到网络，请确认 2.4 GHz 已开启',202:'认证失败，请核对密码和加密方式',15:'握手超时，请核对密码和信号',204:'握手超时，请核对密码和信号',203:'路由器未接受连接',200:'与路由器失去联系',210:'加密方式不匹配',211:'请选择 WPA2 或 WPA3 个人网络',212:'信号过弱，请靠近路由器'};
+ const labels={online:'已连接',idle:'未配置家庭 Wi-Fi',joining:'正在连接',dhcp:'正在获取 IP 地址',retry:'连接失败，正在重试'};
+ $('phase').textContent=(labels[v.phase]||'检查连接中')+(name?' · '+name:'');
+ $('banner').className=success?'yes':v.phase==='retry'?'bad':'wait';
+ $('lan').textContent=success?'手机或电脑切回家庭 Wi-Fi 后打开下方地址，也可访问 http://hp1020-s3.local/。':v.phase==='retry'?(failures[v.reason]||'请检查网络设置')+'（'+v.reason+'）':v.phase==='dhcp'&&v.elapsed>20?'路由器还没分配地址，请检查 DHCP。':'请等到出现局域网 IP 后再切换网络。';
+ $('addr').hidden=!success;
+ if(success){
+  const url='http://'+v.ip+'/';
+  if($('addr').textContent!==url){$('addr').textContent=url;$('addr').href=url}
+ }
+ const qr=$('qrbox');
+ if(success&&v.ap){
+  const text='http://'+v.ip+'/#k='+encodeURIComponent(key);
+  if(qrFor!==text){renderQR(text);qrFor=text}
+  qr.hidden=false;
+ }else qr.hidden=true;
+ $('aphelp').textContent=v.ap?
+  '请连上 '+apname+' 热点（密码见说明），再用浏览器打开 http://192.168.4.1/ 修改配网。':
+  '如需更换 Wi-Fi，请展开“选择或更换网络”手动填写新名称和密码；保存后本页可能断开，若地址变化请连 '+apname+' 热点并打开 http://192.168.4.1/ 查看。';
+ $('setup').hidden=false;
+ $('wifiSec').hidden=false;
+ $('scanRow').hidden=!v.ap;
+ $('scanmsg').hidden=!v.ap;
+ if(!v.ap)$('ssid').hidden=false;
+ if(wasSuccess!==success){wasSuccess=success;if(success)$('options').open=false;}
+ if(!scanned&&v.ap){
+  scanned=true;
+  $('options').open=!success;
+  if(!success&&['idle','retry'].includes(v.phase))scan();
+ }
+}
+async function scan(){
+ if(lastState&&!lastState.ap)return;
+ if(scanning||connecting)return;
+ scanning=true;$('refresh').disabled=true;$('scanmsg').textContent='正在扫描附近的 2.4 GHz 网络…';
+ try{
+ let list;
+ for(let n=0;n<3;n++){
+  list=JSON.parse(await api('scan'));
+  if(list!==null)break;
+  await new Promise(r=>setTimeout(r,1200));
+ }
+ if(!list)throw Error('设备正忙，请稍后重新扫描。');
+ const picker=$('picker'),old=picker.value;
+ picker.replaceChildren(new Option('选择附近的 Wi-Fi',''));
+ list.sort((a,b)=>b.rssi-a.rssi);
+ for(const row of list){
+  const level=row.rssi>=-60?'强':row.rssi>=-75?'中':'弱';
+  const option=new Option(row.ssid+' · '+(row.supported?level:'暂不支持'),row.ssid);
+  option.disabled=!row.supported;picker.add(option)
+ }
+ picker.add(new Option('手动输入或隐藏网络',''));
+ if(old&&list.some(x=>x.ssid===old))picker.value=old;
+ $('scanmsg').textContent=list.length?'找到 '+list.length+' 个网络 · 只支持 2.4 GHz':'未发现网络，请重扫或手动填写。'
+ }catch(e){$('scanmsg').textContent='扫描未完成，请稍后重扫或手动填写。'}
+ finally{scanning=false;$('refresh').disabled=false}
+}
+$('refresh').onclick=scan;
+$('picker').onchange=()=>{$('ssid').value=$('picker').value;$('pass').value='';$('ssid').hidden=!!$('picker').value;($('picker').value?$('pass'):$('ssid')).focus()};
+$('ssid').oninput=()=>{$('picker').selectedIndex=0};
+$('options').ontoggle=()=>{if($('options').open&&$('picker').options.length===1&&!scanning)scan()};
+$('save').onclick=async()=>{
+ if(busy||connecting||scanning){$('note').textContent='请等扫描完成再提交';return}
+ const s=$('ssid').value.trim(),p=$('pass').value;
+ if(!s||new TextEncoder().encode(s).length>32||p.length<8||new TextEncoder().encode(p).length>63){$('note').textContent='请检查网络名称和密码。密码需要 8–63 字节。';return}
+ const chosen=consentModel;
+ const auto=chosen&&$('autoConsent').checked?chosen.key:'';
+ connecting=true;$('save').disabled=true;$('note').textContent='正在提交，请保持连接…';
+ $('phase').textContent='正在连接 · '+s;$('addr').hidden=true;$('qrbox').hidden=true;$('banner').className='wait';$('lan').textContent='等待路由器分配 IP 地址';
+ try{
+  const res=await api('wifi',JSON.stringify({s,p,auto}));
+  $('note').textContent=res+(res.startsWith('配置已保存')&&auto&&chosen?'；联网后将自动获取 '+chosen.brand+' '+chosen.model+' 的官方驱动':'');
+  $('pass').value='';
+ }catch(e){
+  $('note').textContent='连接可能已切换，请稍候重新打开页面；若无法访问，请连 '+apname+' 热点并打开 192.168.4.1 查看最新地址。';
+ }finally{connecting=false;$('save').disabled=false;await state()}
+};
+
+const can=$('paper'),ctx=can.getContext('2d',{willReadFrequently:true});
+let printFiles=[],totalPages=0,batch=null;
+function clear(){ctx.fillStyle='white';ctx.fillRect(0,0,2480,3508);ctx.fillStyle='#111'}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+function isPdf(f){return !!f&&(f.type==='application/pdf'||/\.pdf$/i.test(f.name))}
+function parseRange(text,total){
+ text=(text||'').trim();
+ if(!text)return Array.from({length:total},(_,i)=>i+1);
+ const out=new Set();
+ for(const part of text.split(/[,，、\s]+/).filter(Boolean)){
+  const m=part.match(/^(\d+)(?:-(\d+))?$/);
+  if(!m)return null;
+  let a=Number(m[1]),b=m[2]?Number(m[2]):a;
+  if(a>b){const t=a;a=b;b=t}
+  if(a<1||b>total)return null;
+  for(let i=a;i<=b;i++)out.add(i);
+ }
+ if(!out.size)return null;
+ return [...out].sort((x,y)=>x-y);
+}
+function printerReady(){return !!lastState&&!lastState.native_busy&&[2,6].includes(lastState.state)&&!!ok}
+function updatePrintUI(){
+ if(!$('goAll'))return;
+ for(const id of ['file','test','pg','range'])$(id).disabled=!!batch;
+ const hasSrc=!!(doc||printFiles.length);
+ $('pages').hidden=!hasSrc||totalPages<1;
+ $('rangeWrap').hidden=!hasSrc||totalPages<2;
+ $('goAll').hidden=!hasSrc;
+ $('stop').hidden=!batch;
+ if(hasSrc){
+  const list=parseRange($('range').value,totalPages);
+  $('goAll').textContent=list?('批量打印（'+list.length+' 页）'):'页码范围有误';
+  $('goAll').disabled=busy||!rendered||!ok||!list||!printerReady();
+ }
+ $('go').disabled=busy||!rendered||!ok;
+ $('stop').disabled=!batch||batch.cancel;
+}
+function test(){
+ if(batch)return;
+ ++ver;clear();doc=null;printFiles=[];totalPages=0;$('file').value='';$('pages').hidden=true;$('range').value='';
+ ctx.strokeStyle='#111';ctx.lineWidth=5;ctx.strokeRect(150,150,2180,3208);
+ ctx.font='bold 124px sans-serif';ctx.fillText('ESP32-PrintBridge【导演BINGO】',260,560);
+ ctx.font='84px sans-serif';ctx.fillText('局域网打印测试   /   A4',260,790);
+ ctx.font='52px monospace';ctx.fillText(new Date().toLocaleString(),260,962);
+ for(let i=0;i<8;i++){ctx.fillStyle='rgb('+[i*32,i*32,i*32].join(',')+')';ctx.fillRect(260+i*240,1230,228,210)}
+ for(let i=0;i<24;i++){ctx.fillStyle='#111';ctx.fillRect(260,1700+i*50,1920,i+1)}
+ rendered=true;updatePrintUI();say('测试页已准备好，点击“打印当前页”才会发送。')
+}
+async function ensurePdf(f){
+ const lib=await import('/pdf.mjs');lib.GlobalWorkerOptions.workerSrc='/worker.mjs';
+ return await lib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false,useSystemFonts:true}).promise;
+}
+async function renderPage(n){
+ const tmp=document.createElement('canvas');tmp.width=2480;tmp.height=3508;const c=tmp.getContext('2d');
+ c.fillStyle='#fff';c.fillRect(0,0,2480,3508);
+ if(doc){
+  const p=await doc.getPage(n),v=p.getViewport({scale:1});
+  const view=p.getViewport({scale:Math.min(2240/v.width,3268/v.height)});
+  await p.render({canvasContext:c,viewport:view,transform:[1,0,0,1,(2480-view.width)/2,(3508-view.height)/2]}).promise;
+ }else{
+  const im=await createImageBitmap(printFiles[n-1]),k=Math.min(2240/im.width,3268/im.height);
+  c.drawImage(im,(2480-im.width*k)/2,(3508-im.height*k)/2,im.width*k,im.height*k);im.close();
+ }
+ return tmp;
+}
+async function preview(n,quiet){
+ n=Math.max(1,Math.min(totalPages,n));
+ ++ver;const id=ver;rendered=false;updatePrintUI();
+ if(!quiet)say('正在生成预览…');
+ try{
+  const image=await renderPage(n);
+  if(id!==ver)return false;
+  clear();ctx.drawImage(image,0,0);
+  rendered=true;if(!quiet)say('第 '+n+' 页已就绪，核对后可打印当前页或批量打印。');
+  return true;
+ }catch(e){
+  if(id!==ver)return false;
+  say('无法预览第 '+n+' 页，请改用 JPG 或 PNG。'+(e.message||e));return false;
+ }finally{updatePrintUI()}
+}
+$('file').onchange=async()=>{
+ if(batch)return;
+ ++ver;const my=ver;
+ rendered=false;doc=null;printFiles=[];totalPages=0;$('pages').hidden=true;$('range').value='';
+ updatePrintUI();
+ const fs=Array.from($('file').files||[]);
+ if(!fs.length){say('未选择文件，当前为测试页。');return}
+ say('正在读取文件…');
+ try{
+  if(fs.length===1&&isPdf(fs[0])){
+   const next=await ensurePdf(fs[0]);
+   if(my!==ver)return;
+   doc=next;totalPages=doc.numPages;
+  }else{
+   if(fs.some(isPdf))throw Error('PDF 请单独选择；多张图片可以一起选择批量打印');
+   printFiles=fs;totalPages=fs.length;
+  }
+  if(my!==ver)return;
+  if(totalPages<1)throw Error('文件中没有可打印的页面');
+  $('pg').max=totalPages;$('pg').value=1;$('total').textContent=totalPages;
+  updatePrintUI();
+  if(await preview(1,true))say('已载入 '+totalPages+' 页，可预览当前页，或填写页码范围后批量打印。');
+ }catch(e){
+  if(my!==ver)return;
+  doc=null;printFiles=[];totalPages=0;$('pages').hidden=true;updatePrintUI();
+  say('无法预览：'+(e.message||e)+'。可继续使用测试页或改用 JPG/PNG。');
+ }
+};
+$('pg').onchange=()=>{if(batch)return;const n=Math.max(1,Math.min(totalPages||1,Number($('pg').value)||1));$('pg').value=n;preview(n,false)};
+$('range').oninput=updatePrintUI;
+function raster(){
+ const bits=new Uint8Array(620*7016),m=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+ for(let y=0;y<3508;y+=32){
+ const rows=Math.min(32,3508-y),px=ctx.getImageData(0,y,2480,rows).data;
+ for(let r=0;r<rows;r++)for(let i=0;i<2480;i++){
+ let j=(r*2480+i)*4,v=(77*px[j]+150*px[j+1]+29*px[j+2])>>8;
+ if(v>=248)continue;
+ for(let l=0;l<2;l++){let line=(y+r)*2+l,o=line*620+(i>>2);
+ for(let a=0;a<2;a++){let col=i*2+a;
+ if(v<m[(line&3)*4+(col&3)]*16+8)bits[o]|=128>>(col&7)}
+ }
+ }}
+ return laser(bits,4960,7016,new Date().toISOString().replace(/\D/g,'').slice(0,14))
+}
+async function printPages(pages,single){
+ if(busy||!pages.length)return;
+ if(!printerReady()){say('打印机尚未就绪，请等状态显示“已就绪”后再打印。');return}
+ if(!rendered){say('请先等待预览生成完成。');return}
+ busy=true;batch={i:0,total:pages.length,cancel:false,done:0,single:!!single};
+ updatePrintUI();
+ try{
+  for(let k=0;k<pages.length;k++){
+   if(batch.cancel)break;
+   const n=pages[k];batch.i=k+1;
+   if(doc||printFiles.length){
+    $('pg').value=n;
+    if(!await preview(n,true)){say('第 '+n+' 页预览失败，已停止。已发送 '+batch.done+' 页。');return}
+    if(batch.cancel)break;
+   }
+   say(single?'正在转换当前页…':'正在转换第 '+(k+1)+' / '+pages.length+' 页…');
+   // Snapshot before yielding. Never read the shared preview after a network await.
+   const data=raster();
+   await sleep(0);
+   if(batch.cancel)break;
+   let res;
+   try{res=await api('print',data,null,120000)}
+   catch(e){say('第 '+n+' 页提交结果未知，请检查出纸情况，避免重复打印。已确认 '+batch.done+' 页。');return}
+   const match=/^已提交 #(\d+)/.exec(res);
+   if(!match){say('第 '+n+' 页未确认提交，已停止。'+res);return}
+   const ticket=Number(match[1]);
+   say('第 '+n+' 页已提交，等待 USB 传输完成…');
+   const end=Date.now()+120000;
+   let done=false;
+   while(Date.now()<end){
+    let v=null;
+    try{v=await pollState(2500)}catch(e){if(!loggedIn)return}
+    if(v){
+     const entries=v.webResults||[];
+     if(entries.includes(ticket)){done=true;break}
+     if(entries.includes(-ticket)||[0,4,5,7].includes(v.state)){
+      say('第 '+n+' 页 USB 传输失败或打印机离线。已确认 '+batch.done+' 页，后续页面已停止。');return
+     }
+    }
+    await sleep(200);
+   }
+   if(!done){say('第 '+n+' 页等待 USB 确认超时，已停止。请检查出纸后再试。');return}
+   batch.done++;
+  }
+  if(batch.done===pages.length)say(single?'已发送，等待出纸。请检查打印结果。':'批量打印完成，共发送 '+batch.done+' 页。');
+  else if(batch.cancel)say('已停止，后续页面未发送，共完成 '+batch.done+' 页。');
+ }catch(e){say('批量打印中断：'+(e.message||e)+'（已发送 '+batch.done+' 页）')}
+ finally{
+  batch=null;busy=false;
+  for(let i=0;i<15&&polling;i++)await sleep(100);
+  try{await state()}catch(e){}
+  updatePrintUI();
+ }
+}
+$('go').onclick=()=>{
+ const n=(doc||printFiles.length)?Math.max(1,Math.min(totalPages,Number($('pg').value)||1)):1;
+ printPages([n],true);
+};
+$('goAll').onclick=()=>{
+ const list=parseRange($('range').value,totalPages);
+ if(!list){say('页码范围格式有误，请填写如 1-3,5 或留空打印全部。');return}
+ printPages(list,false);
+};
+$('stop').onclick=()=>{if(batch){batch.cancel=true;$('stop').disabled=true;say('将在当前页传输完成后停止后续页面…')}};
+$('test').onclick=test;test();
+</script></html>
