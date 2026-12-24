@@ -193,12 +193,14 @@ jobs:
             fi
             printf 'Automated build from commit %s with OpenWrt %s SDK (%s, %s).\n\n' \
               "$GITHUB_SHA" "$OPENWRT_VERSION" "$OPENWRT_TARGET" "$OPENWRT_ARCH"
+            printf 'One-click install on an OpenWrt/ImmortalWrt router:\n```sh\nwget -O /tmp/printbridge-install.sh https://raw.githubusercontent.com/%s/main/install.sh\nsh /tmp/printbridge-install.sh\n```\n\n' \
+              "$GITHUB_REPOSITORY"
             cat <<'EOF'
           Packages:
           - `printbridge`: PrintBridge daemon (`mipsel_24kc`)
           - `luci-app-printbridge`: LuCI menu entry under Services -> PrintBridge (`all`)
 
-          Install on router:
+          Manual install on router:
           ```sh
           opkg install printbridge_*.ipk
           opkg install luci-app-printbridge_*_all.ipk

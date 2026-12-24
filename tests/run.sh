@@ -14,3 +14,4 @@ cmp /tmp/pb-tests/out.zjs tests/pattern.foo2zjs.zjs
 echo "Golden PWG raster bytes OK"
 
 python3 tests/test_mock.py
+sh tests/check_install.sh

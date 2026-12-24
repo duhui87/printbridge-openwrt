@@ -4,6 +4,16 @@
 
 发布工作流（`.github/workflows/build.yml` 的 `release` Job）在创建 GitHub Release 时，会从本文件提取与当前 `PKG_VERSION` / `PKG_RELEASE` 匹配的 `## v<版本>-r<发布号>` 小节，并自动放在 Release 说明最前面。因此每次修改代码、配置示例、文档或工作流后，都应同步更新对应小节和 `README.md` / `docs/`；如果缺少匹配小节，工作流会退回只显示通用构建与安装说明。
 
+## v2.4.2-r9
+
+- 新增 OpenWrt / ImmortalWrt 一键安装脚本 `install.sh`：
+  - 在路由器上运行后自动调用 GitHub Releases API 获取最新 Release（可用 `--tag <标签>` 指定版本），按 `/etc/openwrt_release` 的 `DISTRIB_ARCH` 与包管理器（`opkg`/`apk`）匹配并下载主程序包，避免安装不兼容架构。
+  - 下载 `SHA256SUMS` 并对主程序及可选 LuCI 菜单包逐项执行 SHA-256 校验，校验失败即中止安装。
+  - 缺少 HTTPS 下载工具时尝试通过软件源安装 `ca-bundle`、`uclient-fetch`、`libustream-mbedtls`（或备选 `curl` / `wget-ssl`）；安装前执行 `opkg update` / `apk update` 以解析 `kmod-usb-core` 等依赖。
+  - 默认在检测到 LuCI 时安装 `luci-app-printbridge` 并重启 `rpcd`，支持 `--no-luci` / `--with-luci` 开关；安装完成后自动启用并重启 `printbridge` 服务，输出网页 / IPP 访问地址，并在仍使用默认 PIN 时给出修改提示。
+  - 新增 `tests/check_install.sh` 并接入 `tests/run.sh`，检查脚本语法、帮助选项、无效参数拒绝及关键实现标记；`README.md` 增加“一键安装（推荐）”章节与脚本目录项。
+  - `.github/workflows/build.yml` 的 Release 通用说明增加一键安装命令；`openwrt/package/printbridge/Makefile` 将 `PKG_RELEASE` 提升为 `9`。
+
 ## v2.4.2-r8
 
 - 删除固件 OTA 升级通道：
