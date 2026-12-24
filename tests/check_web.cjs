@@ -48,7 +48,7 @@ for (const marker of ['ota_online', 'otaMask', 'otaCheck', 'otaSrc', 'id="upgrad
 }
 
 // Batch page selection: odd/even presets + clickable page grid (old free-text range removed).
-for (const marker of ['id="range"', 'rangeWrap', 'parseRange', '页码范围']) {
+for (const marker of ['id="range"', 'rangeWrap', 'parseRange', '页码范围格式有误', '留空=全部']) {
   if (html.includes(marker) || scriptText.includes(marker)) {
     throw new Error('old range input should be removed: ' + marker);
   }
@@ -70,6 +70,21 @@ for (const marker of ['selectedPages', 'pageSet', 'buildPageList', 'syncPageCont
 const goAll = html.match(/<button\b[^>]*\bid="goAll"[^>]*>([^<]*)<\/button>/);
 if (!goAll || !goAll[1].includes('批量打印')) {
   throw new Error('goAll batch print button missing');
+}
+
+// Manual duplex assistant: two-pass odd/even split, flip guide, blank back and optional 180° rotation.
+for (const id of ['duplexBox', 'duplexSummary', 'duplexSteps', 'duplexFront', 'duplexBack',
+  'duplexFlip', 'flipGraphic', 'duplexRotateWrap', 'duplexRotate', 'duplexStatus', 'duplexCancel']) {
+  if (!ids.has(id)) throw new Error('missing manual duplex DOM id: ' + id);
+}
+for (const marker of ['buildDuplexPlan', 'updateDuplexUI', 'rotatePreview', 'duplexStage',
+  '空白页', 'opts.rotate', "duplexFront').onclick", "duplexBack').onclick"]) {
+  if (!scriptText.includes(marker)) {
+    throw new Error('missing manual duplex script marker: ' + marker);
+  }
+}
+for (const marker of ['手动双面打印', '印有内容的一面朝下', '空白反面', '旋转 180°']) {
+  if (!html.includes(marker)) throw new Error('missing manual duplex text: ' + marker);
 }
 
 for (const name of ['pdf.gz', 'worker.gz', 'assets/bingo-wechat.jpg']) {

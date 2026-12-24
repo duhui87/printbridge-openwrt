@@ -27,6 +27,24 @@ label.chk span{flex:1}
 #pageList button{width:100%;margin:0;padding:6px 0;border:1px solid #cbd8df;border-radius:7px;background:#fff;color:#153949;font-size:13px;font-weight:600}
 #pageList button.on{background:#007a60;border-color:#007a60;color:#fff}
 #pagePresets button:disabled,#pageList button:disabled{opacity:.4}
+#duplexBox{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #cfe0d9;border-radius:12px;background:#f3fbf7}
+#duplexHead{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+#duplexHead b{color:#075f4d;font-size:15px}
+#duplexHead small{color:#546776}
+#duplexSummary{white-space:pre-line;color:#2e4957;font-size:13px;line-height:1.55}
+#duplexSteps{display:flex;gap:8px}
+#duplexSteps button{flex:1;margin:0;background:#007a60;padding:10px 12px}
+#duplexSteps button#duplexBack{background:#08765f}
+#duplexFlip{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:9px;background:#fff;border:1px dashed #9bc6b8}
+#flipGraphic{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;text-align:center;color:#214b3f}
+.flipCard{flex:1;padding:8px 6px;border:2px solid #2a8d73;border-radius:7px;background:#e8f7f1;font-weight:600;line-height:1.35}
+.flipCard small{display:block;font-weight:400;font-size:12px;color:#42695f}
+.flipArrow{font-size:22px;color:#007a60;font-weight:700}
+#duplexFlip ol{margin:0;padding-left:1.25em;font-size:13px;line-height:1.55;color:#2e4957}
+#duplexRotateWrap{font-size:13px;margin:0}
+#duplexFoot{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#duplexFoot small{flex:1;min-width:160px;color:#546776;font-size:13px}
+#duplexCancel{width:auto;margin:0;padding:7px 10px;background:#6a7c86;font-size:13px}
 .row2{display:flex;gap:8px}.row2 button{flex:1}
 #stop{background:#8d3b2b}
 #dlMask{position:fixed;inset:0;z-index:99;background:rgba(9,26,36,.48);display:flex;align-items:center;justify-content:center;padding:22px}
@@ -62,8 +80,8 @@ label.chk span{flex:1}
 <button id="autoDriver" disabled>下载官方驱动并启用</button><small id="autoHelp"></small>
 <input type="file" id="plugin" accept=".plugin,.fw,.gz"><button id="import1020">校验并保存官方驱动</button><p id="result" role="status"></p>
 <p class="hint" id="licHint"><a href="https://developers.hp.com/hp-linux-imaging-and-printing/binary_plugin.html" target="_blank" rel="noopener">HP 插件许可说明</a> · 驱动文件由设备直接从官方源获取，校验通过后保存，不随固件分发</p></section>
-<section><h3>网页打印</h3><small id="fileHint">A4 · 黑白 · 支持 JPG / PNG / PDF，可直接选择微信或手机中的文件；PDF 请单独选择，多张图片可点选奇数页/偶数页或点击页码批量打印；文件仅在当前浏览器中转换</small>
-<input type="file" id="file" multiple><div id="pages" hidden><div id="pageTop"><span>第 <input type="number" id="pg" value="1" min="1"> / <span id="total"></span> 页</span></div><div id="batchWrap" hidden><div id="batchHead"><span id="pageSummary"></span><small>点击页码选择或取消</small></div><div id="pagePresets" role="group" aria-label="快速选择批量打印页码"><button type="button" data-preset="all">全部</button><button type="button" data-preset="odd">奇数页</button><button type="button" data-preset="even">偶数页</button><button type="button" data-preset="none">清空</button></div><div id="pageList" role="group" aria-label="选择批量打印页码"></div></div></div>
+<section><h3>网页打印</h3><small id="fileHint">A4 · 黑白 · 支持 JPG / PNG / PDF，可直接选择微信或手机中的文件；PDF 请单独选择，多张图片可点选页面批量打印或使用“手动双面”；文件仅在当前浏览器中转换</small>
+<input type="file" id="file" multiple><div id="pages" hidden><div id="pageTop"><span>第 <input type="number" id="pg" value="1" min="1"> / <span id="total"></span> 页</span></div><div id="batchWrap" hidden><div id="batchHead"><span id="pageSummary"></span><small>点击页码选择或取消</small></div><div id="pagePresets" role="group" aria-label="快速选择批量打印页码"><button type="button" data-preset="all">全部</button><button type="button" data-preset="odd">奇数页</button><button type="button" data-preset="even">偶数页</button><button type="button" data-preset="none">清空</button></div><div id="pageList" role="group" aria-label="选择批量打印页码"></div></div><div id="duplexBox" hidden><div id="duplexHead"><b>手动双面打印</b><small>正反面自动分两遍</small></div><small id="duplexSummary"></small><div id="duplexSteps"><button type="button" id="duplexFront">① 打印正面</button><button type="button" id="duplexBack" hidden>② 已翻面，打印反面</button></div><div id="duplexFlip" hidden><div id="flipGraphic" aria-hidden="true"><div class="flipCard">输出纸叠<small>顺序不变</small></div><div class="flipArrow">→</div><div class="flipCard">放回进纸盒<small>印面朝下 · 顶部先入</small></div></div><ol><li>取出输出纸叠，<b>不要打乱顺序</b>。</li><li>将整叠纸按原顺序放回进纸盒，<b>印有内容的一面朝下</b>，纸叠顶部先送入。</li><li>确认放好后点击“打印反面”，反面会按倒序自动打印。</li></ol><small>首次使用建议只选 2 页试印；页数为奇数时会自动补 1 张空白反面以对齐纸序。若反面文字上下颠倒，请勾选下方旋转 180°。</small></div><label id="duplexRotateWrap" class="chk" hidden><input type="checkbox" id="duplexRotate"><span>反面文字倒置时旋转 180°（只影响反面）</span></label><div id="duplexFoot"><small id="duplexStatus" role="status"></small><button type="button" id="duplexCancel" hidden>重置双面</button></div></div></div>
 <button id="test">预览测试页</button>
 <canvas id="paper" width="2480" height="3508"></canvas>
 <div class="row2"><button disabled id="go">打印当前页</button><button disabled id="goAll" hidden>批量打印</button></div>
@@ -692,8 +710,13 @@ $('save').onclick=async()=>{
 };
 
 const can=$('paper'),ctx=can.getContext('2d',{willReadFrequently:true});
-let printFiles=[],totalPages=0,batch=null,selectedPages=new Set();
+let printFiles=[],totalPages=0,batch=null,selectedPages=new Set(),duplexStage='idle',duplexPlan=null,duplexStatus='',lastPrintResult=null;
 function clear(){ctx.fillStyle='white';ctx.fillRect(0,0,2480,3508);ctx.fillStyle='#111'}
+function rotatePreview(){
+ const tmp=document.createElement('canvas');tmp.width=2480;tmp.height=3508;
+ const c=tmp.getContext('2d');c.translate(2480,3508);c.rotate(Math.PI);c.drawImage(can,0,0);
+ clear();ctx.drawImage(tmp,0,0);
+}
 function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
 function isPdf(f){return fileKind(f)==='pdf'}
 function fileKind(f){
@@ -724,6 +747,24 @@ function pageSet(kind,total){
  }
  return out;
 }
+function resetDuplexState(){duplexStage='idle';duplexPlan=null;duplexStatus=''}
+function buildDuplexPlan(){
+ const pages=[...selectedPages].sort((a,b)=>a-b);
+ if(pages.length<2)return null;
+ const allOdd=pages.every(n=>n%2===1),allEven=pages.every(n=>n%2===0);
+ if(allOdd||allEven)return {blocked:true,allOdd,pages};
+ const fronts=[],backs=[];
+ for(let i=0;i<pages.length;i+=2){
+  fronts.push(pages[i]);
+  backs.push(i+1<pages.length?pages[i+1]:null);
+ }
+ backs.reverse();
+ return {blocked:false,pages,fronts,backs,blanks:backs.filter(n=>n===null).length};
+}
+function pageLabelList(list){
+ const parts=list.map(n=>n===null?'空白页':'第 '+n+' 页'),max=12;
+ return parts.length>max?parts.slice(0,max).join('、')+' …（共 '+parts.length+' 项）':parts.join('、');
+}
 function buildPageList(){
  const list=$('pageList');if(!list)return;
  list.replaceChildren();
@@ -731,7 +772,8 @@ function buildPageList(){
   const b=document.createElement('button');
   b.type='button';b.textContent=n;b.dataset.page=n;
   b.onclick=()=>{
-   if(batch||busy||b.disabled)return;
+   if(batch||busy||b.disabled||duplexStage!=='idle')return;
+   resetDuplexState();
    if(selectedPages.has(n))selectedPages.delete(n);else selectedPages.add(n);
    syncPageControls();updatePrintUI();
   };
@@ -749,7 +791,7 @@ function syncPageControls(){
  if(!count)$('pageSummary').textContent='未选择页面（共 '+totalPages+' 页）';
  else if(all)$('pageSummary').textContent='已选全部 '+totalPages+' 页';
  else $('pageSummary').textContent='已选 '+count+' / '+totalPages+' 页';
- const locked=!!batch||busy;
+ const locked=!!batch||busy||duplexStage!=='idle';
  for(const b of $('pagePresets').querySelectorAll('button')){
   b.disabled=locked;
   const p=b.dataset.preset;
@@ -763,20 +805,58 @@ function syncPageControls(){
  }
 }
 function applyPagePreset(kind){
+ if(batch||busy||duplexStage!=='idle')return;
+ resetDuplexState();
  if(kind==='none')selectedPages.clear();
  else if(kind==='all'||kind==='odd'||kind==='even')selectedPages=pageSet(kind,totalPages);
  syncPageControls();updatePrintUI();
 }
 $('pagePresets').onclick=e=>{
- if(batch||busy)return;
+ if(batch||busy||duplexStage!=='idle')return;
  const btn=e.target&&e.target.dataset?e.target:null;
  if(!btn||!btn.dataset.preset||btn.disabled)return;
  applyPagePreset(btn.dataset.preset);
 };
 function printerReady(){return !!lastState&&!lastState.native_busy&&[2,6].includes(lastState.state)&&!!ok}
+function updateDuplexUI(){
+ const box=$('duplexBox');if(!box)return;
+ if(totalPages<2||selectedPages.size<2){box.hidden=true;return}
+ const stage=duplexStage;
+ const plan=(stage==='idle'||!duplexPlan)?buildDuplexPlan():duplexPlan;
+ if(!plan){box.hidden=true;return}
+ box.hidden=false;
+ const front=$('duplexFront'),back=$('duplexBack'),flip=$('duplexFlip'),rot=$('duplexRotate'),rotWrap=$('duplexRotateWrap'),cancel=$('duplexCancel');
+ if(plan.blocked){
+  $('duplexSummary').textContent='当前只选中了'+(plan.allOdd?'奇数页':'偶数页')+'，无法配对正反面。\n手动双面请选择成对页面（例如“全部”或连续页码范围）；奇数/偶数预设仍可用于单面分批打印。';
+  front.hidden=false;back.hidden=true;flip.hidden=true;rotWrap.hidden=true;cancel.hidden=true;
+  front.textContent='① 打印正面';front.disabled=true;
+  $('duplexStatus').textContent='首次使用建议只选 2 页试印，确认翻面方向后再打印整份。';
+  return;
+ }
+ $('duplexSummary').textContent='正面（先打印）：'+pageLabelList(plan.fronts)+'\n反面（翻面后）：'+pageLabelList(plan.backs)+(plan.blanks?'（含 '+plan.blanks+' 张空白，保证纸序对齐）':'');
+ const running=stage==='frontRunning'||stage==='backRunning';
+ front.hidden=!(stage==='idle'||stage==='frontRunning');
+ back.hidden=stage==='idle'||stage==='frontRunning';
+ flip.hidden=stage!=='frontDone'&&stage!=='backRunning';
+ rotWrap.hidden=stage!=='frontDone'&&stage!=='backRunning';
+ cancel.hidden=stage!=='frontDone';
+ front.textContent=stage==='frontRunning'?'正在打印正面…':'① 打印正面（'+plan.fronts.length+' 张）';
+ front.disabled=running||!!batch||!rendered||!ok||!printerReady();
+ back.textContent=stage==='backRunning'?'正在打印反面…':'② 已翻面，打印反面（'+plan.backs.length+' 张）';
+ back.disabled=running||!!batch||!rendered||!ok||!printerReady();
+ rot.disabled=running||!!batch;
+ cancel.disabled=running||!!batch;
+ let status=duplexStatus;
+ if(running)status=stage==='frontRunning'?'正在打印正面，请稍候…':'正在打印反面，请稍候…';
+ else if(stage==='frontDone'&&!printerReady())status='打印机尚未就绪，请等状态显示“已就绪”后再打印反面。';
+ else if(stage==='frontDone'&&!status)status='正面已完成，请按图示翻面后打印反面。';
+ else if(!status)status='首次使用建议只选 2 页试印，确认翻面方向后再打印整份。';
+ $('duplexStatus').textContent=status;
+}
 function updatePrintUI(){
  if(!$('goAll'))return;
- for(const id of ['file','test','pg'])$(id).disabled=!!batch;
+ const duplexLock=duplexStage!=='idle';
+ for(const id of ['file','test','pg'])$(id).disabled=!!batch||duplexLock;
  const hasSrc=!!(doc||printFiles.length);
  $('pages').hidden=!hasSrc||totalPages<1;
  $('goAll').hidden=!hasSrc;
@@ -785,14 +865,15 @@ function updatePrintUI(){
  if(hasSrc){
   const count=selectedPages.size;
   $('goAll').textContent=count?('批量打印（'+count+' 页）'):'批量打印（未选页）';
-  $('goAll').disabled=busy||!rendered||!ok||!count||!printerReady();
+  $('goAll').disabled=busy||!rendered||!ok||!count||!printerReady()||duplexLock;
  }
- $('go').disabled=busy||!rendered||!ok;
+ $('go').disabled=busy||!rendered||!ok||duplexLock;
  $('stop').disabled=!batch||batch.cancel;
+ updateDuplexUI();
 }
 function test(){
  if(batch)return;
- ++ver;clear();doc=null;printFiles=[];totalPages=0;selectedPages=new Set();$('file').value='';$('pages').hidden=true;$('batchWrap').hidden=true;$('pageList').replaceChildren();
+ ++ver;clear();doc=null;printFiles=[];totalPages=0;selectedPages=new Set();resetDuplexState();$('file').value='';$('pages').hidden=true;$('batchWrap').hidden=true;$('duplexBox').hidden=true;$('pageList').replaceChildren();
  ctx.strokeStyle='#111';ctx.lineWidth=5;ctx.strokeRect(150,150,2180,3208);
  ctx.font='bold 124px sans-serif';ctx.fillText('ESP32-PrintBridge【导演BINGO】',260,560);
  ctx.font='84px sans-serif';ctx.fillText('局域网打印测试   /   A4',260,790);
@@ -834,9 +915,9 @@ async function preview(n,quiet){
  }finally{updatePrintUI()}
 }
 $('file').onchange=async()=>{
- if(batch)return;
+ if(batch||duplexStage!=='idle')return;
  ++ver;const my=ver;
- rendered=false;doc=null;printFiles=[];totalPages=0;selectedPages=new Set();$('pages').hidden=true;$('batchWrap').hidden=true;$('pageList').replaceChildren();
+ rendered=false;doc=null;printFiles=[];totalPages=0;selectedPages=new Set();resetDuplexState();$('pages').hidden=true;$('batchWrap').hidden=true;$('duplexBox').hidden=true;$('pageList').replaceChildren();
  updatePrintUI();
  const fs=Array.from($('file').files||[]);
  if(!fs.length){say('未选择文件，当前为测试页。');return}
@@ -857,14 +938,14 @@ $('file').onchange=async()=>{
   $('pg').max=totalPages;$('pg').value=1;$('total').textContent=totalPages;
   selectedPages=pageSet('all',totalPages);buildPageList();syncPageControls();
   updatePrintUI();
-  if(await preview(1,true))say('已载入 '+totalPages+' 页，可预览当前页，或点击“奇数页/偶数页”或页码后批量打印。');
+  if(await preview(1,true))say(totalPages>1?'已载入 '+totalPages+' 页，可预览当前页、批量打印所选页面，或直接使用“手动双面打印”。':'已载入 '+totalPages+' 页，可预览当前页并打印。');
  }catch(e){
   if(my!==ver)return;
-  doc=null;printFiles=[];totalPages=0;$('pages').hidden=true;$('batchWrap').hidden=true;$('pageList').replaceChildren();updatePrintUI();
+  doc=null;printFiles=[];totalPages=0;resetDuplexState();$('pages').hidden=true;$('batchWrap').hidden=true;$('duplexBox').hidden=true;$('pageList').replaceChildren();updatePrintUI();
   say('无法预览：'+(e.message||e)+'。可继续使用测试页或改用 JPG/PNG。');
  }
 };
-$('pg').onchange=()=>{if(batch)return;const n=Math.max(1,Math.min(totalPages||1,Number($('pg').value)||1));$('pg').value=n;preview(n,false)};
+$('pg').onchange=()=>{if(batch||duplexStage!=='idle')return;const n=Math.max(1,Math.min(totalPages||1,Number($('pg').value)||1));$('pg').value=n;preview(n,false)};
 function raster(){
  const bits=new Uint8Array(620*7016),m=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
  for(let y=0;y<3508;y+=32){
@@ -879,33 +960,37 @@ function raster(){
  }}
  return laser(bits,4960,7016,new Date().toISOString().replace(/\D/g,'').slice(0,14))
 }
-async function printPages(pages,single){
- if(busy||!pages.length)return;
- if(!printerReady()){say('打印机尚未就绪，请等状态显示“已就绪”后再打印。');return}
- if(!rendered){say('请先等待预览生成完成。');return}
- busy=true;batch={i:0,total:pages.length,cancel:false,done:0,single:!!single};
+async function printPages(pages,single,opts={}){
+ if(busy||!pages.length){lastPrintResult={ok:false,done:0,cancelled:false,error:'busy'};return}
+ if(!printerReady()){lastPrintResult={ok:false,done:0,cancelled:false,error:'not-ready'};say('打印机尚未就绪，请等状态显示“已就绪”后再打印。');return}
+ if(!rendered){lastPrintResult={ok:false,done:0,cancelled:false,error:'not-rendered'};say('请先等待预览生成完成。');return}
+ busy=true;batch={i:0,total:pages.length,cancel:false,done:0,single:!!single};lastPrintResult={ok:false,done:0,cancelled:false,error:''};
  updatePrintUI();
  try{
   for(let k=0;k<pages.length;k++){
    if(batch.cancel)break;
-   const n=pages[k];batch.i=k+1;
-   if(doc||printFiles.length){
+   const n=pages[k],blank=n===null;batch.i=k+1;
+   if(blank){
+    clear();
+   }else if(doc||printFiles.length){
     $('pg').value=n;
     if(!await preview(n,true)){say('第 '+n+' 页预览失败，已停止。已发送 '+batch.done+' 页。');return}
     if(batch.cancel)break;
    }
-   say(single?'正在转换当前页…':'正在转换第 '+(k+1)+' / '+pages.length+' 页…');
+   if(opts.rotate&&!blank)rotatePreview();
+   say(blank?'正在转换第 '+batch.i+' / '+pages.length+' 张（空白反面）…':single?'正在转换当前页…':'正在转换第 '+batch.i+' / '+pages.length+' '+(opts.unit||'页')+'…');
    // Snapshot before yielding. Never read the shared preview after a network await.
    const data=raster();
    await sleep(0);
    if(batch.cancel)break;
+   const label=blank?'空白页':'第 '+n+' 页';
    let res;
    try{res=await api('print',data,null,120000)}
-   catch(e){say('第 '+n+' 页提交结果未知，请检查出纸情况，避免重复打印。已确认 '+batch.done+' 页。');return}
+   catch(e){say(label+'提交结果未知，请检查出纸情况，避免重复打印。已确认 '+batch.done+' 页。');return}
    const match=/^已提交 #(\d+)/.exec(res);
-   if(!match){say('第 '+n+' 页未确认提交，已停止。'+res);return}
+   if(!match){say(label+'未确认提交，已停止。'+res);return}
    const ticket=Number(match[1]);
-   say('第 '+n+' 页已提交，等待 USB 传输完成…');
+   say(label+'已提交，等待 USB 传输完成…');
    const end=Date.now()+120000;
    let done=false;
    while(Date.now()<end){
@@ -915,18 +1000,19 @@ async function printPages(pages,single){
      const entries=v.webResults||[];
      if(entries.includes(ticket)){done=true;break}
      if(entries.includes(-ticket)||[0,4,5,7].includes(v.state)){
-      say('第 '+n+' 页 USB 传输失败或打印机离线。已确认 '+batch.done+' 页，后续页面已停止。');return
+      say(label+' USB 传输失败或打印机离线。已确认 '+batch.done+' 页，后续页面已停止。');return
      }
     }
     await sleep(200);
    }
-   if(!done){say('第 '+n+' 页等待 USB 确认超时，已停止。请检查出纸后再试。');return}
+   if(!done){say(label+'等待 USB 确认超时，已停止。请检查出纸后再试。');return}
    batch.done++;
   }
-  if(batch.done===pages.length)say(single?'已发送，等待出纸。请检查打印结果。':'批量打印完成，共发送 '+batch.done+' 页。');
-  else if(batch.cancel)say('已停止，后续页面未发送，共完成 '+batch.done+' 页。');
+  if(batch.done===pages.length)say(opts.doneText||(single?'已发送，等待出纸。请检查打印结果。':'批量打印完成，共发送 '+batch.done+' 页。'));
+  else if(batch.cancel)say(opts.cancelText||'已停止，后续页面未发送，共完成 '+batch.done+' 页。');
  }catch(e){say('批量打印中断：'+(e.message||e)+'（已发送 '+batch.done+' 页）')}
  finally{
+  if(batch){lastPrintResult.done=batch.done;lastPrintResult.cancelled=!!batch.cancel;lastPrintResult.ok=batch.done===pages.length;}
   batch=null;busy=false;
   for(let i=0;i<15&&polling;i++)await sleep(100);
   try{await state()}catch(e){}
@@ -941,6 +1027,34 @@ $('goAll').onclick=()=>{
  const list=[...selectedPages].sort((a,b)=>a-b);
  if(!list.length){say('请先点击“奇数页”“偶数页”或直接点击页码选择要批量打印的页面。');return}
  printPages(list,false);
+};
+$('duplexFront').onclick=async()=>{
+ if(busy||batch||duplexStage!=='idle')return;
+ const plan=buildDuplexPlan();
+ if(!plan||plan.blocked){say('请先选择成对的页面（例如“全部”或连续页码范围），再使用手动双面打印。');return}
+ if(!printerReady()){say('打印机尚未就绪，请等状态显示“已就绪”后再打印。');return}
+ duplexPlan=plan;duplexStage='frontRunning';duplexStatus='正在打印正面…';updatePrintUI();
+ await printPages(plan.fronts,false,{unit:'张',doneText:'正面打印完成（'+plan.fronts.length+' 张）。请按图示翻面，再打印反面。'});
+ const r=lastPrintResult||{ok:false};
+ if(r.ok){duplexStage='frontDone';duplexStatus='正面已完成，请按图示翻面后打印反面。';}
+ else{duplexStage='idle';duplexPlan=null;duplexStatus='正面未完成，请检查打印机与纸张后重试。';}
+ updatePrintUI();
+};
+$('duplexBack').onclick=async()=>{
+ if(busy||batch||duplexStage!=='frontDone'||!duplexPlan)return;
+ if(!printerReady()){say('打印机尚未就绪，请等状态显示“已就绪”后再打印反面。');return}
+ const plan=duplexPlan,rotate=$('duplexRotate').checked;
+ duplexStage='backRunning';duplexStatus='正在打印反面…';updatePrintUI();
+ await printPages(plan.backs,false,{unit:'张',rotate,doneText:'双面打印完成：共 '+plan.pages.length+' 页（'+plan.fronts.length+' 张纸）。请检查正反面方向。',cancelText:'反面打印已停止，部分纸张可能只有单面，请检查后重新开始。'});
+ const r=lastPrintResult||{ok:false};
+ if(r.ok){duplexStage='idle';duplexPlan=null;duplexStatus='双面打印完成：共 '+plan.pages.length+' 页（'+plan.fronts.length+' 张纸）。';}
+ else{duplexStage='idle';duplexPlan=null;duplexStatus='反面未完成，部分纸张可能只有单面；建议换纸后重新开始双面打印。';}
+ updatePrintUI();
+};
+$('duplexCancel').onclick=()=>{
+ if(busy||batch)return;
+ duplexStage='idle';duplexPlan=null;duplexStatus='已取消反面打印，可重新选择页面或单面打印。';
+ say(duplexStatus);updatePrintUI();
 };
 $('stop').onclick=()=>{if(batch){batch.cancel=true;$('stop').disabled=true;say('将在当前页传输完成后停止后续页面…')}};
 $('test').onclick=test;test();
