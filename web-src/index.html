@@ -23,18 +23,16 @@ label.chk span{flex:1}
 #dlMask[hidden]{display:none}
 .dlBox{width:100%;max-width:320px;background:#fff;border-radius:20px;padding:26px 22px 22px;text-align:center;box-shadow:0 20px 55px #0a1c2640;animation:dlpop .22s ease-out}
 @keyframes dlpop{from{opacity:0;transform:scale(.92) translateY(8px)}to{opacity:1;transform:none}}
-#dlSpin,#otaSpin{width:48px;height:48px;margin:2px auto 14px;border:4px solid #dbe7ec;border-top-color:#00856a;border-radius:50%;animation:dlrot .8s linear infinite}
+#dlSpin{width:48px;height:48px;margin:2px auto 14px;border:4px solid #dbe7ec;border-top-color:#00856a;border-radius:50%;animation:dlrot .8s linear infinite}
 @keyframes dlrot{to{transform:rotate(360deg)}}
-#dlIcon,#otaIcon{width:54px;height:54px;margin:2px auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;line-height:1;color:#fff;animation:dlpop .25s ease-out}
-#dlIcon.ok,#otaIcon.ok{background:#07936f}#dlIcon.bad,#otaIcon.bad{background:#c4472c}
-#dlTitle,#otaTitle{display:block;font-size:18px;color:#172f3e;margin:0 0 6px}
-#dlText,#otaText{margin:0;color:#546776;font-size:14px;overflow-wrap:anywhere}
-#dlNote,#otaNote{margin:12px 0 0;color:#7b8b96;font-size:12px}
-#dlClose,#otaClose{margin:16px 0 0}
-#otaBarWrap{height:8px;border-radius:99px;background:#e3ecef;margin:14px 0 6px;overflow:hidden}
-#otaBar{height:100%;width:0;background:#00856a;border-radius:99px;transition:width .4s ease}
+#dlIcon{width:54px;height:54px;margin:2px auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;line-height:1;color:#fff;animation:dlpop .25s ease-out}
+#dlIcon.ok{background:#07936f}#dlIcon.bad{background:#c4472c}
+#dlTitle{display:block;font-size:18px;color:#172f3e;margin:0 0 6px}
+#dlText{margin:0;color:#546776;font-size:14px;overflow-wrap:anywhere}
+#dlNote{margin:12px 0 0;color:#7b8b96;font-size:12px}
+#dlClose{margin:16px 0 0}
 [hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){#dlSpin,#otaSpin{animation:none}.dlBox,#dlIcon,#otaIcon{animation:none}}
+@media (prefers-reduced-motion:reduce){#dlSpin{animation:none}.dlBox,#dlIcon{animation:none}}
 #supportFoot{margin:22px 0 0;text-align:center}
 #supportOpen{width:auto;color:#694511;background:#fff5dd;border:1px solid #e6d4ac;padding:8px 20px;border-radius:24px;font-size:15px}
 #supportBox{width:min(360px,92vw);max-height:92vh;max-height:92dvh;overflow:auto;padding:22px;border:0;border-radius:22px;color:#172f3e;text-align:center;box-shadow:0 18px 68px #10283240}
@@ -67,20 +65,6 @@ label.chk span{flex:1}
 <small>导出后请先检查内容，再到 GitHub 提交适配申请。仅包含设备与运行状态。</small>
 <button id="export">导出诊断 JSON</button><textarea id="review" readonly hidden></textarea>
 </details></section>
-<section><details><summary>固件升级</summary>
-<p class="hint" id="slot"></p>
-<button id="otaCheck" disabled>在线检查更新</button>
-<small id="otaHelp">从 GitHub Releases 获取最新签名固件，校验通过后自动重启。升级中请勿断电。</small>
-<p id="upgradeStatus" role="status"></p>
-<details><summary>手动上传 .ota（局域网或板子热点）</summary>
-<p class="hint">请先完成打印。可在当前局域网页面直接选择本项目的签名 .ota 文件，无需切换 Wi-Fi。也可连接板子热点后升级。请保持供电和网络连接。</p>
-<input id="release" type="file" accept=".ota"><button id="upgrade" disabled>验证并安装</button>
-</details>
-<details><summary>更新源设置（高级）</summary>
-<input id="otaSrc" placeholder="默认：GitHub 仓库 DWCD-Bingo/ESP32-PrintBridge 最新 Release" autocapitalize="none" autocorrect="off" spellcheck="false">
-<small>留空使用默认 GitHub 仓库；也可填写其他 GitHub Releases API 地址、镜像或 .ota 直链，适合 fork 或自建服务器。</small>
-</details>
-</details></section>
 <small>可断开并重新连接 USB 打印机。惠普 1018 / 1020 首次打印前需上传启动固件（约 42 秒）；HP 1022 无需上传。传输完成后请检查实际出纸。</small>
 <footer id="supportFoot"><button id="supportOpen" type="button" aria-haspopup="dialog">☕ 支持作者</button></footer>
 <dialog id="supportBox" aria-labelledby="supportTitle">
@@ -99,18 +83,7 @@ label.chk span{flex:1}
   <p id="dlNote">下载与使用须遵守厂商插件许可；文件由设备直接从官方源获取，不随固件分发。</p>
   <button id="dlClose" hidden>关闭</button>
  </div>
-</div>
-<div id="otaMask" hidden role="dialog" aria-modal="true" aria-labelledby="otaTitle" aria-describedby="otaText">
- <div class="dlBox" id="otaBox">
-  <div id="otaSpin" role="status" aria-label="正在升级固件"></div>
-  <div id="otaIcon" hidden aria-hidden="true"></div>
-  <b id="otaTitle">正在检查更新</b>
-  <p id="otaText" aria-live="polite"></p>
-  <div id="otaBarWrap" hidden><div id="otaBar"></div></div>
-  <p id="otaNote">仅安装通过项目公钥签名校验的固件；升级期间请保持供电和网络连接。</p>
-  <button id="otaClose" hidden>关闭</button>
- </div>
-</div></main>
+</div></div></main>
 <script>
 /*QR*/
 /*ENCODER*/

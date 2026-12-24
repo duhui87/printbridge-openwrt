@@ -1,6 +1,4 @@
 let lastReport,lastState,driverList=[],driverMatch=null,dlTimer=null,consentModel=null;
-let otaExpected='',otaPrevious='',otaSlot='',otaDeadline=0;
-let otaTimer=null,otaActive=false,otaRebooting=false,otaTick=0,otaLast=0;
 
 function renderQR(text){
  const box=$('qrSvg');if(!box||typeof qrcode!=='function')return;
@@ -128,12 +126,6 @@ function manualUI(v,ui){
 function showDevice(v){
  lastState=v;
  const d=v.diagnostics;lastReport=d;
- $('slot').textContent='V'+d.version+' · '+d.partition+' · Wi-Fi 断线 '+d.wifiLosses+' 次 · DHCP 重试 '+d.dhcpRetries+' 次';
- const otaNet=v.phase==='online'&&v.ip!=='0.0.0.0';
- const updateBusy=busy||v.native_busy||[1,3].includes(v.state)||!!d.ota?.busy;
- $('otaCheck').disabled=!otaNet||updateBusy;
- $('otaHelp').textContent=otaNet?'从 GitHub Releases 获取最新签名固件，校验通过后自动重启。升级中请勿断电。':'请先在页面顶部连接可上网的家庭 Wi-Fi（板子热点本身不能联网）；离线时可在下方手动上传 .ota 文件。';
- $('upgrade').disabled=updateBusy;
  $('stage').textContent=d.stage;
  $('device').textContent=d.knownModel?d.knownBrand+' '+d.knownModel:([d.manufacturer,d.model].filter(Boolean).join(' ')||'暂无型号');
  $('usb').textContent=d.usb||'尚未枚举';
@@ -224,7 +216,7 @@ function closeDownloadModal(){
 }
 $('dlClose').onclick=closeDownloadModal;
 $('dlMask').onclick=e=>{if(e.target===$('dlMask')&&!$('dlClose').hidden)closeDownloadModal()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('dlMask').hidden&&!$('dlClose').hidden)closeDownloadModal();if(!$('otaMask').hidden&&!$('otaClose').hidden)closeOtaModal()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('dlMask').hidden&&!$('dlClose').hidden)closeDownloadModal()}});
 
 $('import1020').onclick=async()=>{
  if(busy)return;
@@ -270,97 +262,6 @@ $('autoDriver').onclick=async()=>{
  setTimeout(()=>{if(!busy)state()},800);
 };
 
-$('upgrade').onclick=async()=>{
- const file=$('release').files[0],out=$('upgradeStatus');
- if(busy||polling||$('upgrade').disabled){out.textContent='正在读取状态、打印或升级，请稍后重试';return}
- if(!file||!file.name.toLowerCase().endsWith('.ota')||file.size<1152||file.size>0x3f0080){out.textContent='请选择签名 .ota 文件';return}
- if(!confirm('将校验并安装 '+file.name+'，成功后自动重启。继续吗？'))return;
- busy=true;controls();$('upgrade').disabled=true;out.textContent='正在写入备用分区，请保持供电…';
- try{out.textContent=await api('update',file,null,190000)}
- catch(e){out.textContent='连接已中断，请重新连接并检查版本，无法确认升级结果'}
- finally{busy=false;setTimeout(state,4000)}
-};
-
-if($('otaSrc')){
- try{$('otaSrc').value=localStorage.getItem('pbOtaSrc')||''}catch(e){}
- $('otaSrc').onchange=()=>{try{localStorage.setItem('pbOtaSrc',$('otaSrc').value.trim())}catch(e){}};
-}
-function openOtaModal(){
- if(otaTimer){clearTimeout(otaTimer);otaTimer=null}
- otaActive=true;otaRebooting=false;otaTick=0;otaLast=0;
- otaExpected='';otaPrevious=lastState?.diagnostics?.version||'';
- otaSlot=lastState?.diagnostics?.partition||'';otaDeadline=Date.now()+300000;
- $('otaMask').hidden=false;
- $('otaBox').className='dlBox';
- $('otaSpin').hidden=false;
- $('otaIcon').hidden=true;$('otaIcon').className='dlIcon';$('otaIcon').textContent='';
- $('otaBarWrap').hidden=true;$('otaBar').style.width='0%';
- $('otaNote').hidden=false;$('otaClose').hidden=true;
- $('otaTitle').textContent='正在检查更新';
- $('otaText').textContent='正在查询最新发布信息…';
-}
-function closeOtaModal(){
- if(otaTimer){clearTimeout(otaTimer);otaTimer=null}
- otaActive=false;
- $('otaMask').hidden=true;
- if(!busy)state();
-}
-function finishOtaModal(ok,title,text,autoClose){
- if(otaTimer){clearTimeout(otaTimer);otaTimer=null}
- otaActive=false;otaRebooting=false;
- $('otaSpin').hidden=true;
- $('otaIcon').hidden=false;
- $('otaIcon').className='dlIcon '+(ok?'ok':'bad');
- $('otaIcon').textContent=ok?'✓':'✕';
- $('otaBox').className='dlBox '+(ok?'ok':'bad');
- $('otaTitle').textContent=title;
- $('otaText').textContent=text;
- $('otaBarWrap').hidden=true;
- $('otaNote').hidden=!!ok;
- $('upgradeStatus').textContent=text;
- busy=false;controls();
- if(ok){
-  $('otaClose').hidden=true;
-  if(autoClose)otaTimer=setTimeout(closeOtaModal,autoClose);
- }else{
-  $('otaClose').hidden=false;$('otaClose').focus();
- }
- setTimeout(()=>{if(!otaActive&&!busy)state()},300);
-}
-function otaProgressText(o){
- const total=Number(o.total||0),done=Number(o.done||0);
- if(total>0){
-  const pct=Math.max(0,Math.min(100,Math.floor(done*100/total)));
-  $('otaBarWrap').hidden=false;
-  $('otaBar').style.width=pct+'%';
-  const mb=n=>(n/1048576).toFixed(2);
-  return '正在下载 V'+(o.version||o.tag||'新版本')+' 并写入备用分区：'+mb(done)+' / '+mb(total)+' MB（'+pct+'%）';
- }
- return o.msg||'正在下载并写入固件…';
-}
-function updateOtaModal(o){
- if(!otaActive||!o)return;
- const stage=o.stage;
- if(stage===1){
-  $('otaTitle').textContent='正在检查更新';
-  $('otaText').textContent=o.msg||'正在查询最新发布信息…';
- }else if(stage===2){
-  $('otaTitle').textContent='正在下载并安装固件';
-  $('otaText').textContent=otaProgressText(o);
- }else if(stage===3){
-  $('otaTitle').textContent='正在校验固件';
-  $('otaBarWrap').hidden=false;$('otaBar').style.width='100%';
-  $('otaText').textContent=o.msg||'正在校验签名并完成写入…';
- }else if(stage===4){
-  $('otaTitle').textContent='正在重启设备';
-  $('otaBarWrap').hidden=false;$('otaBar').style.width='100%';
-  $('otaText').textContent=o.msg||'校验通过，正在重启…';
- }else if(stage===5){
-  finishOtaModal(false,'升级未完成',o.msg||'升级未完成，请稍后重试');
- }else if(stage===6){
-  finishOtaModal(true,'已是最新版本',o.msg||'当前已是最新版本',2400);
- }
-}
 async function pollState(ms){
  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),ms);
  try{
@@ -369,59 +270,4 @@ async function pollState(ms){
   if(!r.ok)throw Error('HTTP '+r.status);
   return JSON.parse(await r.text());
  }finally{clearTimeout(t)}
-}
-async function pollOta(){
- if(!otaActive)return;
- if(Date.now()>=otaDeadline){
-  finishOtaModal(false,'升级结果未知','等待设备确认超时，请重新连接并核对版本。');return;
- }
- let v;
- try{v=await pollState(4000)}catch(e){
-  if(!otaActive)return;
-  if(++otaTick>45){finishOtaModal(false,'升级结果未知','暂时无法连接设备，请重新连接并核对版本。');return}
-  $('otaText').textContent='等待设备重新上线并确认运行版本…';
-  otaTimer=setTimeout(pollOta,1500);return;
- }
- if(!otaActive)return;
- const d=v.diagnostics||{},o=d.ota;
- if(!o){finishOtaModal(false,'升级结果未知','设备未返回升级状态，请核对实际版本。');return}
- otaTick=0;
- if(o.version)otaExpected=o.version;
- if(o.stage===4)otaRebooting=true;
- if(!o.busy&&o.stage===0){
-  if(!otaExpected){
-   finishOtaModal(false,'升级结果未知','未获取目标版本。当前运行 V'+(d.version||'未知')+'，请核对版本。');return
-  }
-  if(d.version!==otaExpected||d.version===otaPrevious||(otaSlot&&d.partition===otaSlot)){
-   finishOtaModal(false,'升级未生效','目标 V'+otaExpected+'，当前 V'+(d.version||'未知')+'。可能已回滚，请检查设备。');return
-  }
-  if(d.bootConfirmed===true){
-   finishOtaModal(true,'升级完成','设备已通过启动自检，当前固件版本 V'+d.version+'。',1800);return
-  }
-  $('otaText').textContent='正在等待 V'+otaExpected+' 完成启动自检…';
- }else{
-  otaLast=o.stage;
-  updateOtaModal(o);
-  if(o.stage===5||o.stage===6)return;
- }
- otaTimer=setTimeout(pollOta,otaRebooting?1200:800);
-}
-if($('otaCheck'))$('otaCheck').onclick=async()=>{
- const out=$('upgradeStatus');
- if(busy||polling){out.textContent='正在读取状态，请稍后重试';return}
- if(!lastState||lastState.phase!=='online'||lastState.ip==='0.0.0.0'){out.textContent='请先连接可上网的家庭 Wi-Fi（板子热点本身不能联网）；离线时可在下方手动上传 .ota。';return}
- const src=$('otaSrc').value.trim();
- try{localStorage.setItem('pbOtaSrc',src)}catch(e){}
- openOtaModal();
- busy=true;controls();$('otaCheck').disabled=true;
- try{
-  const raw=await api('ota_online',src,null,15000);
-  let res;try{res=JSON.parse(raw)}catch(e){res={ok:false,msg:raw}}
-  if(!res.ok){finishOtaModal(false,'无法开始升级',res.msg||'请求失败');return}
-  otaTimer=setTimeout(pollOta,700);
- }catch(e){finishOtaModal(false,'请求失败',e.message||'请检查连接后重试')}
-};
-if($('otaClose')){
- $('otaClose').onclick=closeOtaModal;
- $('otaMask').onclick=e=>{if(e.target===$('otaMask')&&!$('otaClose').hidden)closeOtaModal()};
 }

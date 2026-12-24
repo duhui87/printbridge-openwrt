@@ -188,8 +188,12 @@ def main():
         assert st == 200 and "取消" in data.decode()
         st, _, data = post("/scan")
         assert json.loads(data) == []
-        st, _, data = post("/ota_online")
-        assert json.loads(data)["ok"] is False
+        # Firmware OTA endpoints must not exist in this port.
+        assert "ota" not in state["diagnostics"]
+        st, _, _ = post("/ota_online")
+        assert st == 404
+        st, _, _ = post("/update")
+        assert st == 404
 
         # Runtime manual upload rejects wrong size and bad checksum
         st, _, rdata = post("/runtime", b"x" * 128999,

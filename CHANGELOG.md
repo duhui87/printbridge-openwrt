@@ -4,6 +4,14 @@
 
 发布工作流（`.github/workflows/build.yml` 的 `release` Job）在创建 GitHub Release 时，会从本文件提取与当前 `PKG_VERSION` / `PKG_RELEASE` 匹配的 `## v<版本>-r<发布号>` 小节，并自动放在 Release 说明最前面。因此每次修改代码、配置示例、文档或工作流后，都应同步更新对应小节和 `README.md` / `docs/`；如果缺少匹配小节，工作流会退回只显示通用构建与安装说明。
 
+## v2.4.2-r8
+
+- 删除固件 OTA 升级通道：
+  - 移除网页端“固件升级”区块，包括“在线检查更新”、“手动上传 .ota”、“更新源设置（高级）”以及 OTA 升级进度弹窗、样式与脚本，网页不再提供任何在线或本地固件升级入口。
+  - 删除后端 `/ota_online` 与 `/update` 接口（请求返回 404），并从 `/state` 的 `diagnostics` 中移除 `ota` 字段；`web/build_web.py` 不再保留或隐藏 OTA 区块。
+  - 固件升级仅通过 OpenWrt 系统 `sysupgrade` 或 LuCI 进行；`README.md` 同步说明，`tests/test_mock.py` 与 `tests/check_web.cjs` 增加 OTA 接口 404、状态字段及页面元素已移除的检查。
+- `openwrt/package/printbridge/Makefile` 将 `PKG_RELEASE` 提升为 `8`。
+
 ## v2.4.2-r7
 
 - 修复微信内置浏览器中网页“选择文件”只能拍照/选相册、无法选择微信或手机中的 PDF/图片的问题：

@@ -2,7 +2,7 @@
 """Assemble the embedded web UI for the OpenWrt/Linux port.
 
 Reads the upstream browser assets from web-src/ and writes web/:
-  web/index.html            inlined HTML/JS with remaining ESP32-only UI hidden
+  web/index.html            inlined HTML/JS with ESP32-only Wi-Fi UI hidden
   web/pdf.gz                (copied)
   web/worker.gz             (copied)
   web/assets/bingo-wechat.jpg
@@ -98,15 +98,11 @@ def patch_index(html):
     html = pattern.sub(lambda m: NEW_REPORT_WIFI + "\nasync function scan()",
                        html, count=1)
 
-    # Hide the ESP32 Wi-Fi and OTA sections; their DOM stays for compatibility
-    # with the shared panel.js code.
+    # Hide the ESP32 Wi-Fi section; its DOM stays for compatibility with the
+    # shared panel.js code.
     wifi_sec = '<section id="wifiSec" hidden>'
     if wifi_sec not in html:
         fail("wifiSec section not found")
-    ota_old = '<section><details><summary>固件升级</summary>'
-    if ota_old not in html:
-        fail("OTA section not found")
-    html = html.replace(ota_old, '<section hidden><details><summary>固件升级</summary>', 1)
 
     # Update the subtitle for the OpenWrt port.
     html = html.replace("ESP32-S3　 /　局域网打印", "OpenWrt　 /　局域网打印", 1)

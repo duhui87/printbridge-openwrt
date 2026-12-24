@@ -43,6 +43,9 @@ if (!ids.has('fileHint')) throw new Error('missing fileHint DOM id');
 if (html.includes('wxGuide') || scriptText.includes("execCommand('copy')")) {
   throw new Error('old WeChat browser guidance should be removed');
 }
+for (const marker of ['ota_online', 'otaMask', 'otaCheck', 'otaSrc', 'id="upgrade"', '固件升级']) {
+  if (html.includes(marker)) throw new Error('OTA upgrade UI/API should be removed: ' + marker);
+}
 
 for (const name of ['pdf.gz', 'worker.gz', 'assets/bingo-wechat.jpg']) {
   const p = path.join(root, 'web', name);

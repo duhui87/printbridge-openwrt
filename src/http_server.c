@@ -277,15 +277,6 @@ static void build_state_json(strbuf_t *sb)
     jstr(sb, "partition", "OpenWrt");
     jbool(sb, "bootConfirmed", true);
     jbool(sb, "portalDns", false);
-    jkey(sb, "ota");
-    sb_append(sb, "{");
-    jbool(sb, "busy", false);
-    jint(sb, "stage", 0);
-    jstr(sb, "version", PB_VERSION);
-    jint(sb, "total", 0);
-    jint(sb, "done", 0);
-    jstr(sb, "msg", "");
-    sb_append(sb, "}");
     jstr(sb, "autoDriver", dr.state);
     jstr(sb, "autoKey", dr.key);
     jstr(sb, "autoMsg", dr.msg);
@@ -457,16 +448,6 @@ static void handle_post(int fd, const char *path, const char *print_key,
         return;
     }
 
-    if (!strcmp(path, "/ota_online")) {
-        reply_json(fd, "{\"ok\":false,\"msg\":\"OpenWrt 版本请通过系统 "
-                       "sysupgrade 或 LuCI 升级固件\"}");
-        return;
-    }
-    if (!strcmp(path, "/update")) {
-        reply_text(fd, 200, "text/plain; charset=utf-8",
-                   "OpenWrt 版本请通过系统 sysupgrade 或 LuCI 升级固件");
-        return;
-    }
     if (!strcmp(path, "/scan")) {
         reply_text(fd, 200, "application/json; charset=utf-8", "[]");
         return;
