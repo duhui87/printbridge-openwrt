@@ -88,7 +88,7 @@ ssh root@192.168.0.2 'sh /tmp/printbridge-install.sh'
 常用选项：
 
 ```sh
-sh install.sh --tag v2.4.2-r14-15  # 安装指定 Release（默认最新）
+sh install.sh --tag v2.4.2-r14-16  # 安装指定 Release（默认最新）
 sh install.sh --no-luci            # 不安装 LuCI 菜单入口
 sh install.sh --with-luci          # 必须安装 LuCI 菜单入口（缺少包时失败）
 ```

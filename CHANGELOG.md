@@ -9,7 +9,7 @@
 - 精简网页界面：
   - 删除批量打印页码区的“奇数页”“偶数页”预设按钮，仅保留“全部 / 清空”与点击页码网格选择；`pageSet`、`syncPageControls`、`applyPagePreset` 及提示文案同步移除奇偶预设逻辑。手动双面仍会阻止在页码网格中只选奇数页或偶数页。
   - 删除页面底部“☕ 支持作者”按钮、赞赏弹窗、相关 CSS/JS、`/bingo-wechat.jpg` 路由及打包/构建中的赞赏码图片资源；`tests/check_web.cjs` 增加奇偶预设与支持作者残留检查，`tests/test_mock.py` 验证 `/bingo-wechat.jpg` 返回 `404`。
-- `README.md` 更新页码选择与移除说明；`install.sh` 示例标签更新为 `v2.4.2-r14-15`；`openwrt/package/printbridge/Makefile` 将 `PKG_RELEASE` 提升为 `14`。
+- `v2.4.2-r14` 删除“奇数页 / 偶数页”预设按钮及页面底部“支持作者”按钮、赞赏弹窗和赞赏码资源接口。`openwrt/package/printbridge/Makefile` 移除赞赏码图片安装并保留 `$(INSTALL_DIR) $(1)/usr/share/printbridge/web` 网页资源目录；`README.md` 更新页码选择与移除说明；`install.sh` 示例标签更新为 `v2.4.2-r14-16`；`PKG_RELEASE` 提升为 `14`。
 
 ## v2.4.2-r13
 

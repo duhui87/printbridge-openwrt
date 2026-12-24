@@ -68,6 +68,7 @@ define Package/printbridge/install
 	$(INSTALL_DIR) $(1)/etc/printbridge
 	$(INSTALL_CONF) $(PKG_MAKE_DIR)/files/printbridge.conf $(1)/etc/printbridge/printbridge.conf
 	$(INSTALL_DIR) $(1)/etc/printbridge/fw
+	$(INSTALL_DIR) $(1)/usr/share/printbridge/web
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/web/index.html $(1)/usr/share/printbridge/web/index.html
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/web/pdf.gz $(1)/usr/share/printbridge/web/pdf.gz
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/web/worker.gz $(1)/usr/share/printbridge/web/worker.gz
