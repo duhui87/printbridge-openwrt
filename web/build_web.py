@@ -5,7 +5,6 @@ Reads the upstream browser assets from web-src/ and writes web/:
   web/index.html            inlined HTML/JS with ESP32-only Wi-Fi UI hidden
   web/pdf.gz                (copied)
   web/worker.gz             (copied)
-  web/assets/bingo-wechat.jpg
 """
 import os
 import re
@@ -116,9 +115,6 @@ def main():
     for name in ("pdf.gz", "worker.gz"):
         os.makedirs(OUT, exist_ok=True)
         shutil.copyfile(os.path.join(SRC, name), os.path.join(OUT, name))
-    os.makedirs(os.path.join(OUT, "assets"), exist_ok=True)
-    shutil.copyfile(os.path.join(SRC, "assets", "bingo-wechat.jpg"),
-                    os.path.join(OUT, "assets", "bingo-wechat.jpg"))
     print("web UI built at", os.path.join(OUT, "index.html"))
 
 

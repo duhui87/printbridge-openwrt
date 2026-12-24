@@ -4,7 +4,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=printbridge
 PKG_VERSION:=2.4.2
-PKG_RELEASE:=13
+PKG_RELEASE:=14
 PKG_LICENSE:=PolyForm-Noncommercial-1.0.0 GPL-2.0-or-later
 PKG_MAINTAINER:=DWCD-Bingo
 
@@ -68,11 +68,9 @@ define Package/printbridge/install
 	$(INSTALL_DIR) $(1)/etc/printbridge
 	$(INSTALL_CONF) $(PKG_MAKE_DIR)/files/printbridge.conf $(1)/etc/printbridge/printbridge.conf
 	$(INSTALL_DIR) $(1)/etc/printbridge/fw
-	$(INSTALL_DIR) $(1)/usr/share/printbridge/web/assets
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/web/index.html $(1)/usr/share/printbridge/web/index.html
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/web/pdf.gz $(1)/usr/share/printbridge/web/pdf.gz
 	$(INSTALL_DATA) $(PKG_BUILD_DIR)/web/worker.gz $(1)/usr/share/printbridge/web/worker.gz
-	$(INSTALL_DATA) $(PKG_BUILD_DIR)/web/assets/bingo-wechat.jpg $(1)/usr/share/printbridge/web/assets/bingo-wechat.jpg
 	$(INSTALL_DATA) $(PB_SRC_DIR)/LICENSE $(1)/usr/share/printbridge/LICENSE
 	$(INSTALL_DATA) $(PB_SRC_DIR)/NOTICE.md $(1)/usr/share/printbridge/NOTICE.md
 	$(INSTALL_DIR) $(1)/usr/share/printbridge/licenses

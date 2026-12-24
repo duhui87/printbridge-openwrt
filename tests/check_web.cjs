@@ -47,7 +47,7 @@ for (const marker of ['ota_online', 'otaMask', 'otaCheck', 'otaSrc', 'id="upgrad
   if (html.includes(marker)) throw new Error('OTA upgrade UI/API should be removed: ' + marker);
 }
 
-// Batch page selection: odd/even presets + clickable page grid (old free-text range removed).
+// Batch page selection: all/none presets + clickable page grid (old free-text range and odd/even presets removed).
 for (const marker of ['id="range"', 'rangeWrap', 'parseRange', '页码范围格式有误', '留空=全部']) {
   if (html.includes(marker) || scriptText.includes(marker)) {
     throw new Error('old range input should be removed: ' + marker);
@@ -56,9 +56,14 @@ for (const marker of ['id="range"', 'rangeWrap', 'parseRange', '页码范围格�
 for (const id of ['pageTop', 'batchWrap', 'batchHead', 'pageSummary', 'pagePresets', 'pageList']) {
   if (!ids.has(id)) throw new Error('missing page selection DOM id: ' + id);
 }
-for (const preset of ['all', 'odd', 'even', 'none']) {
+for (const preset of ['all', 'none']) {
   if (!html.includes('data-preset="' + preset + '"')) {
     throw new Error('missing page preset button: ' + preset);
+  }
+}
+for (const removed of ['odd', 'even']) {
+  if (html.includes('data-preset="' + removed + '"')) {
+    throw new Error('odd/even page preset should be removed: ' + removed);
   }
 }
 for (const marker of ['selectedPages', 'pageSet', 'buildPageList', 'syncPageControls', 'applyPagePreset',
@@ -90,7 +95,18 @@ if (!/<input type="checkbox" id="duplexRotate" checked>/.test(html)) {
   throw new Error('duplexRotate should be checked by default for HP LaserJet manual duplex');
 }
 
-for (const name of ['pdf.gz', 'worker.gz', 'assets/bingo-wechat.jpg']) {
+// Support-author footer, dialog, script and donation image endpoint are removed.
+for (const marker of ['supportFoot', 'supportOpen', 'supportBox', 'supportTitle', '支持作者',
+  '喝杯咖啡', 'bingo-wechat.jpg', '/bingo-wechat']) {
+  if (html.includes(marker) || scriptText.includes(marker)) {
+    throw new Error('support-author UI/script should be removed: ' + marker);
+  }
+}
+if (fs.existsSync(path.join(root, 'web', 'assets', 'bingo-wechat.jpg'))) {
+  throw new Error('support author image should be removed from web output');
+}
+
+for (const name of ['pdf.gz', 'worker.gz']) {
   const p = path.join(root, 'web', name);
   if (!fs.existsSync(p) || fs.statSync(p).size === 0) {
     throw new Error('missing web asset: ' + name);

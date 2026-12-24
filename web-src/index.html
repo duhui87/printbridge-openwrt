@@ -61,14 +61,6 @@ label.chk span{flex:1}
 #dlClose{margin:16px 0 0}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){#dlSpin{animation:none}.dlBox,#dlIcon{animation:none}}
-#supportFoot{margin:22px 0 0;text-align:center}
-#supportOpen{width:auto;color:#694511;background:#fff5dd;border:1px solid #e6d4ac;padding:8px 20px;border-radius:24px;font-size:15px}
-#supportBox{width:min(360px,92vw);max-height:92vh;max-height:92dvh;overflow:auto;padding:22px;border:0;border-radius:22px;color:#172f3e;text-align:center;box-shadow:0 18px 68px #10283240}
-#supportBox::backdrop{background:rgb(9 27 34 / 52%)}
-#supportBox h3{margin:0 0 8px;font-size:19px}
-#supportBox p{font-size:15px;line-height:1.6}
-#supportBox img{display:block;width:min(100%,290px,47vh);height:auto;aspect-ratio:1;margin:14px auto 8px;border-radius:12px}
-#supportClose{margin:14px 0 0;background:#edf2f4;color:#153949}
 </style>
 <small>ESP32-S3　 /　局域网打印 · V{{PROJECT_VER}} · 正式版</small><h1>PrintBridge <small> / 局域网打印</small></h1>
 <section id="login"><h3>连接打印机</h3><input id="key" type="password" autocomplete="off" placeholder="输入打印访问码"><button id="enter">进入</button><span id="err"></span><small class="hint">输对一次后，本设备会自动记住访问码。</small></section>
@@ -81,7 +73,7 @@ label.chk span{flex:1}
 <input type="file" id="plugin" accept=".plugin,.fw,.gz"><button id="import1020">校验并保存官方驱动</button><p id="result" role="status"></p>
 <p class="hint" id="licHint"><a href="https://developers.hp.com/hp-linux-imaging-and-printing/binary_plugin.html" target="_blank" rel="noopener">HP 插件许可说明</a> · 驱动文件由设备直接从官方源获取，校验通过后保存，不随固件分发</p></section>
 <section><h3>网页打印</h3><small id="fileHint">A4 · 黑白 · 支持 JPG / PNG / PDF，可直接选择微信或手机中的文件；PDF 请单独选择，多张图片可点选页面批量打印或使用“手动双面”；文件仅在当前浏览器中转换</small>
-<input type="file" id="file" multiple><div id="pages" hidden><div id="pageTop"><span>第 <input type="number" id="pg" value="1" min="1"> / <span id="total"></span> 页</span></div><div id="batchWrap" hidden><div id="batchHead"><span id="pageSummary"></span><small>点击页码选择或取消</small></div><div id="pagePresets" role="group" aria-label="快速选择批量打印页码"><button type="button" data-preset="all">全部</button><button type="button" data-preset="odd">奇数页</button><button type="button" data-preset="even">偶数页</button><button type="button" data-preset="none">清空</button></div><div id="pageList" role="group" aria-label="选择批量打印页码"></div></div><div id="duplexBox" hidden><div id="duplexHead"><b>手动双面打印</b><small>正反面自动分两遍</small></div><small id="duplexSummary"></small><div id="duplexSteps"><button type="button" id="duplexFront">① 打印正面</button><button type="button" id="duplexBack" hidden>② 已翻面，打印反面</button></div><div id="duplexFlip" hidden><div id="flipGraphic" aria-hidden="true"><div class="flipCard">输出纸叠<small>顺序不变</small></div><div class="flipArrow">→</div><div class="flipCard">放回进纸盒<small>印面朝下 · 顶部先入</small></div></div><ol><li>取出输出纸叠，<b>不要打乱顺序</b>。</li><li>将整叠纸按原顺序放回进纸盒，<b>印有内容的一面朝下</b>，纸叠顶部先送入。</li><li>确认放好后点击“打印反面”，反面会按倒序自动打印。</li></ol><small>首次使用建议只选 2 页试印；页数为奇数时会自动补 1 张空白反面以对齐纸序。按此方式翻面后反面默认旋转 180° 校正（如方向正常可取消下方勾选）。</small></div><label id="duplexRotateWrap" class="chk" hidden><input type="checkbox" id="duplexRotate" checked><span>反面自动旋转 180° 校正（只影响反面）</span></label><div id="duplexFoot"><small id="duplexStatus" role="status"></small><button type="button" id="duplexCancel" hidden>重置双面</button></div></div></div>
+<input type="file" id="file" multiple><div id="pages" hidden><div id="pageTop"><span>第 <input type="number" id="pg" value="1" min="1"> / <span id="total"></span> 页</span></div><div id="batchWrap" hidden><div id="batchHead"><span id="pageSummary"></span><small>点击页码选择或取消</small></div><div id="pagePresets" role="group" aria-label="快速选择批量打印页码"><button type="button" data-preset="all">全部</button><button type="button" data-preset="none">清空</button></div><div id="pageList" role="group" aria-label="选择批量打印页码"></div></div><div id="duplexBox" hidden><div id="duplexHead"><b>手动双面打印</b><small>正反面自动分两遍</small></div><small id="duplexSummary"></small><div id="duplexSteps"><button type="button" id="duplexFront">① 打印正面</button><button type="button" id="duplexBack" hidden>② 已翻面，打印反面</button></div><div id="duplexFlip" hidden><div id="flipGraphic" aria-hidden="true"><div class="flipCard">输出纸叠<small>顺序不变</small></div><div class="flipArrow">→</div><div class="flipCard">放回进纸盒<small>印面朝下 · 顶部先入</small></div></div><ol><li>取出输出纸叠，<b>不要打乱顺序</b>。</li><li>将整叠纸按原顺序放回进纸盒，<b>印有内容的一面朝下</b>，纸叠顶部先送入。</li><li>确认放好后点击“打印反面”，反面会按倒序自动打印。</li></ol><small>首次使用建议只选 2 页试印；页数为奇数时会自动补 1 张空白反面以对齐纸序。按此方式翻面后反面默认旋转 180° 校正（如方向正常可取消下方勾选）。</small></div><label id="duplexRotateWrap" class="chk" hidden><input type="checkbox" id="duplexRotate" checked><span>反面自动旋转 180° 校正（只影响反面）</span></label><div id="duplexFoot"><small id="duplexStatus" role="status"></small><button type="button" id="duplexCancel" hidden>重置双面</button></div></div></div>
 <button id="test">预览测试页</button>
 <canvas id="paper" width="2480" height="3508"></canvas>
 <div class="row2"><button disabled id="go">打印当前页</button><button disabled id="goAll" hidden>批量打印</button></div>
@@ -94,14 +86,6 @@ label.chk span{flex:1}
 <button id="export">导出诊断 JSON</button><textarea id="review" readonly hidden></textarea>
 </details></section>
 <small>可断开并重新连接 USB 打印机。惠普 1018 / 1020 首次打印前需上传启动固件（约 42 秒）；HP 1022 无需上传。传输完成后请检查实际出纸。</small>
-<footer id="supportFoot"><button id="supportOpen" type="button" aria-haspopup="dialog">☕ 支持作者</button></footer>
-<dialog id="supportBox" aria-labelledby="supportTitle">
- <h3 id="supportTitle">请导演 BINGO 喝杯咖啡</h3>
- <p>老打印机又派上用场了？<br>谢谢你支持我继续适配更多老打印机。</p>
- <img id="supportImage" alt="导演 BINGO 的微信赞赏码" width="1152" height="1152">
- <small>微信扫一扫，或保存图片后从微信相册识别。<br>赞赏随心，所有打印功能免费使用。</small>
- <button id="supportClose" type="button" autofocus>返回打印</button>
-</dialog>
 <div id="dlMask" hidden role="dialog" aria-modal="true" aria-labelledby="dlTitle" aria-describedby="dlText">
  <div class="dlBox" id="dlBox">
   <div id="dlSpin" role="status" aria-label="正在下载"></div>
@@ -119,21 +103,7 @@ label.chk span{flex:1}
 const $=id=>document.getElementById(id),say=s=>$('msg').textContent=s;
 let key='',loggedIn=false,ok=false,busy=false,rendered=false,doc=null,ver=0,apname='HP1020-Setup';
 /*PANEL*/
-const supportBox=$('supportBox');
-$('supportOpen').onclick=()=>{
- if(!loggedIn||supportBox.open)return;
- if(typeof supportBox.showModal!=='function'){window.open('/bingo-wechat.jpg','_blank','noopener');return}
- if(!$('supportImage').src)$('supportImage').src='/bingo-wechat.jpg';
- supportBox.showModal();
-};
-$('supportClose').onclick=()=>supportBox.close();
-supportBox.onclick=e=>{
- if(e.target!==supportBox)return;
- const r=supportBox.getBoundingClientRect();
- if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)supportBox.close();
-};
 function signOut(){
- if(supportBox.open)supportBox.close();
  key='';loggedIn=false;ok=false;
  if(batch)batch.cancel=true;
  $('key').value='';$('login').hidden=false;$('panel').hidden=true;
@@ -318,9 +288,7 @@ function normalizeImage(f){
 })();
 function pageSet(kind,total){
  const out=new Set();
- for(let n=1;n<=total;n++){
-  if(kind==='all'||(kind==='odd'&&n%2===1)||(kind==='even'&&n%2===0))out.add(n);
- }
+ if(kind==='all')for(let n=1;n<=total;n++)out.add(n);
  return out;
 }
 function resetDuplexState(){duplexStage='idle';duplexPlan=null;duplexStatus=''}
@@ -362,16 +330,13 @@ function syncPageControls(){
  wrap.hidden=false;
  const count=selectedPages.size;
  const all=count===totalPages;
- const odd=totalPages>0&&count===Math.ceil(totalPages/2)&&[...selectedPages].every(n=>n%2===1);
- const even=totalPages>1&&count===Math.floor(totalPages/2)&&[...selectedPages].every(n=>n%2===0);
  if(!count)$('pageSummary').textContent='未选择页面（共 '+totalPages+' 页）';
  else if(all)$('pageSummary').textContent='已选全部 '+totalPages+' 页';
  else $('pageSummary').textContent='已选 '+count+' / '+totalPages+' 页';
  const locked=!!batch||busy||duplexStage!=='idle';
  for(const b of $('pagePresets').querySelectorAll('button')){
   b.disabled=locked;
-  const p=b.dataset.preset;
-  b.classList.toggle('active',(p==='all'&&all)||(p==='odd'&&odd)||(p==='even'&&even));
+  b.classList.toggle('active',b.dataset.preset==='all'&&all);
  }
  for(const b of $('pageList').querySelectorAll('button')){
   b.disabled=locked;
@@ -384,7 +349,7 @@ function applyPagePreset(kind){
  if(batch||busy||duplexStage!=='idle')return;
  resetDuplexState();
  if(kind==='none')selectedPages.clear();
- else if(kind==='all'||kind==='odd'||kind==='even')selectedPages=pageSet(kind,totalPages);
+ else if(kind==='all')selectedPages=pageSet('all',totalPages);
  syncPageControls();updatePrintUI();
 }
 $('pagePresets').onclick=e=>{
@@ -403,7 +368,7 @@ function updateDuplexUI(){
  box.hidden=false;
  const front=$('duplexFront'),back=$('duplexBack'),flip=$('duplexFlip'),rot=$('duplexRotate'),rotWrap=$('duplexRotateWrap'),cancel=$('duplexCancel');
  if(plan.blocked){
-  $('duplexSummary').textContent='当前只选中了'+(plan.allOdd?'奇数页':'偶数页')+'，无法配对正反面。\n手动双面请选择成对页面（例如“全部”或连续页码范围）；奇数/偶数预设仍可用于单面分批打印。';
+  $('duplexSummary').textContent='当前只选中了'+(plan.allOdd?'奇数页':'偶数页')+'，无法配对正反面。\n手动双面请选择成对页面（例如“全部”或连续页码）。';
   front.hidden=false;back.hidden=true;flip.hidden=true;rotWrap.hidden=true;cancel.hidden=true;
   front.textContent='① 打印正面';front.disabled=true;
   $('duplexStatus').textContent='首次使用建议只选 2 页试印，确认翻面方向后再打印整份。';
@@ -601,7 +566,7 @@ $('go').onclick=()=>{
 };
 $('goAll').onclick=()=>{
  const list=[...selectedPages].sort((a,b)=>a-b);
- if(!list.length){say('请先点击“奇数页”“偶数页”或直接点击页码选择要批量打印的页面。');return}
+ if(!list.length){say('请先点击“全部”或直接点击页码选择要批量打印的页面。');return}
  printPages(list,false);
 };
 $('duplexFront').onclick=async()=>{

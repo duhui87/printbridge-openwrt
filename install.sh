@@ -20,7 +20,7 @@ usage() {
 从 GitHub Releases 下载、校验并安装/升级 PrintBridge（仅支持 OpenWrt / ImmortalWrt）。
 
 选项：
-  --tag TAG       安装指定 Release 标签（默认使用最新 Release，例如 v2.4.2-r13-14）
+  --tag TAG       安装指定 Release 标签（默认使用最新 Release，例如 v2.4.2-r14-15）
   --no-luci       不安装 LuCI 菜单入口
   --with-luci     必须安装 LuCI 菜单入口（缺少包时失败）
   -h, --help      显示本帮助

@@ -135,8 +135,8 @@ def main():
         st, hdr, data = http("GET", "/worker.mjs")
         assert st == 200 and hdr.get("Content-Encoding") == "gzip"
         assert gzip.decompress(data)
-        st, hdr, data = http("GET", "/bingo-wechat.jpg")
-        assert st == 200 and data[:2] == b"\xff\xd8"
+        st, _, _ = http("GET", "/bingo-wechat.jpg")
+        assert st == 404
         st, _, _ = http("GET", "/missing")
         assert st == 404
 

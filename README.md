@@ -13,7 +13,7 @@
 - **官方驱动获取与严格校验**：不捆绑任何 HP 固件。后端从 `core/drivers/registry.h` 中记录的 OpenPrinting 官方镜像下载 `.plugin` 压缩包，用 `tinf` 解压并提取目标固件，按型号核对**精确长度 + SHA-256** 后才原子写入固件目录。支持取消、替换和失败重试（每 4 秒重试，最多 3 次）。
 - **浏览器手动导入驱动**：无需配网热点即可在网页选择本地官方 `.plugin` 插件包，由浏览器端解包后上传固件，路由器再次校验长度与 SHA-256 后保存。
 - **IPP 无驱动打印**：TCP `631`（默认）`/ipp/print`，支持 Get-Printer-Attributes、Validate-Job、Print-Job、Create-Job、Send-Document、Cancel-Job、Get-Job-Attributes 等，将 URF / PWG Raster 转为 ZjStream 送 USB 队列。
-- **网页打印与管理**：TCP `8080`（默认）提供现有浏览器页面，支持浏览器直接准备页面并提交到 USB 队列、查看状态/诊断/计时/下载进度；页面复用原项目的 PDF.js、编码器和二维码资源。文件选择器兼容微信内置浏览器：不限制 `accept`，可直接选择微信/手机中的 JPG / PNG / PDF，选择后按扩展名与 MIME 校验。多页 PDF 或多张图片支持“全部 / 奇数页 / 偶数页 / 清空”预设及点击页码选择要批量打印的页面（替代原自由文本范围输入），并提供“手动双面打印”分步助手：自动拆分正反面、奇数页时补空白反面、展示翻面图示与步骤，反面默认旋转 180° 校正（可取消）。
+- **网页打印与管理**：TCP `8080`（默认）提供现有浏览器页面，支持浏览器直接准备页面并提交到 USB 队列、查看状态/诊断/计时/下载进度；页面复用原项目的 PDF.js、编码器和二维码资源。文件选择器兼容微信内置浏览器：不限制 `accept`，可直接选择微信/手机中的 JPG / PNG / PDF，选择后按扩展名与 MIME 校验。多页 PDF 或多张图片支持“全部 / 清空”快捷选择及点击页码选择要批量打印的页面（替代原自由文本范围输入与奇偶页预设），并提供“手动双面打印”分步助手：自动拆分正反面、奇数页时补空白反面、展示翻面图示与步骤，反面默认旋转 180° 校正（可取消）。页面底部“支持作者”按钮、赞赏弹窗及 `/bingo-wechat.jpg` 资源接口已移除。
 - **mDNS 发布**：内置最小 UDP 5353 mDNS 应答器，发布 `_ipp._tcp.local`、`_universal._sub._ipp._tcp.local`、`_print._sub._ipp._tcp.local` 及 SRV/TXT/A 记录，不依赖 avahi/umdns。自动识别 `relayd` 中继（解析 `-I` 接口）并在每个可用接口加入组播组、按接口发送应答，A 记录使用默认路由接口（上游）地址；支持本机 5G AP 客户端与上游 ASUS 客户端同时发现。需要 root（OpenWrt procd 默认）以使用原始套接字发送组播，非 root 时退回普通组播发送。可通过配置关闭。完整配置与验证步骤见 [docs/openwrt-repeater-relayd.md](docs/openwrt-repeater-relayd.md)。
 - **局域网鉴权**：网页与 JSON API 请求携带 `X-Print-Key`（默认 `12345678`，可在配置中修改）。所有 POST API 无正确 key 返回 403。
 - **OpenWrt 集成**：procd 服务脚本、默认配置、软件包 Makefile、许可证安装，以及 sysupgrade 时保留已下载固件的 `keep.d` 条目。另提供 `luci-app-printbridge`，在 LuCI 的“服务”菜单中增加“PrintBridge 打印”入口并跳转到 8080 网页。
@@ -88,7 +88,7 @@ ssh root@192.168.0.2 'sh /tmp/printbridge-install.sh'
 常用选项：
 
 ```sh
-sh install.sh --tag v2.4.2-r13-14  # 安装指定 Release（默认最新）
+sh install.sh --tag v2.4.2-r14-15  # 安装指定 Release（默认最新）
 sh install.sh --no-luci            # 不安装 LuCI 菜单入口
 sh install.sh --with-luci          # 必须安装 LuCI 菜单入口（缺少包时失败）
 ```
@@ -174,7 +174,7 @@ opkg install /tmp/luci-app-printbridge_*_all.ipk
 - 许可文件：`/usr/share/printbridge/LICENSE`、`NOTICE.md`、`licenses/`
 - sysupgrade 保留条目：`/lib/upgrade/keep.d/printbridge`（保留 `/etc/printbridge/fw`）
 
-> 已使用本机下载的 OpenWrt **24.10.8** `ramips/mt7621` SDK 实际完成交叉编译验证，生成 `printbridge_2.4.2-r4_mipsel_24kc.ipk`（约 632 KB），可执行文件为 `ELF32 little endian MIPS R3000`；并已在 ImmortalWrt 23.05 / mt7621 路由器上安装验证服务与 mDNS 应答（含 2.4G STA 中继 + 5G AP 的 relayd 场景：上游 ASUS 客户端与本机 5G 客户端均可通过组播/传统单播查询发现），真实 HP 打印机出纸仍待硬件实测。`v2.4.2-r5` 功能代码与 r4 相同，仅新增更新日志、中继部署文档、Release 说明自动化和版本号；`v2.4.2-r6` 曾误加微信内置浏览器打开引导并已撤回；`v2.4.2-r7` 改为兼容微信内置浏览器的文件选择（移除 `accept` 限制、支持选择微信/手机中的文件、按扩展名/MIME 校验并适配 Android 微信单文件选择）；`v2.4.2-r8` 删除网页端固件 OTA 升级区块、`diagnostics.ota` 与 `/ota_online`、`/update` 接口（请求返回 404），固件升级仅通过 OpenWrt sysupgrade / LuCI 进行；`v2.4.2-r9` 新增 OpenWrt 一键安装脚本 `install.sh`（自动匹配最新 Release 架构包并校验 SHA-256 后安装/升级主程序与可选 LuCI 菜单）；`v2.4.2-r10` 为 `install.sh` 增加 `github.com` 直连受限时经 GitHub API 附件端点 + `curl --http1.1` 的自动回退并在 ImmortalWrt 23.05.4 / mt7621 实机完成一键安装验证；`v2.4.2-r11` 移除网页自由文本范围输入，改为“全部 / 奇数页 / 偶数页 / 清空”预设与可点击页码批量选择；`v2.4.2-r12` 新增“手动双面打印”分步助手（自动拆分正反面并倒序打印反面、奇数页自动补空白反面保证纸序对齐、翻面图示与步骤、可选反面 180° 旋转选项）；`v2.4.2-r13` 根据 HP LaserJet 1020 实机翻面结果，将反面旋转 180° 校正改为默认开启（可取消），以上版本均由 GitHub Actions 自动构建并发布。
+> 已使用本机下载的 OpenWrt **24.10.8** `ramips/mt7621` SDK 实际完成交叉编译验证，生成 `printbridge_2.4.2-r4_mipsel_24kc.ipk`（约 632 KB），可执行文件为 `ELF32 little endian MIPS R3000`；并已在 ImmortalWrt 23.05 / mt7621 路由器上安装验证服务与 mDNS 应答（含 2.4G STA 中继 + 5G AP 的 relayd 场景：上游 ASUS 客户端与本机 5G 客户端均可通过组播/传统单播查询发现），真实 HP 打印机出纸仍待硬件实测。`v2.4.2-r5` 功能代码与 r4 相同，仅新增更新日志、中继部署文档、Release 说明自动化和版本号；`v2.4.2-r6` 曾误加微信内置浏览器打开引导并已撤回；`v2.4.2-r7` 改为兼容微信内置浏览器的文件选择（移除 `accept` 限制、支持选择微信/手机中的文件、按扩展名/MIME 校验并适配 Android 微信单文件选择）；`v2.4.2-r8` 删除网页端固件 OTA 升级区块、`diagnostics.ota` 与 `/ota_online`、`/update` 接口（请求返回 404），固件升级仅通过 OpenWrt sysupgrade / LuCI 进行；`v2.4.2-r9` 新增 OpenWrt 一键安装脚本 `install.sh`（自动匹配最新 Release 架构包并校验 SHA-256 后安装/升级主程序与可选 LuCI 菜单）；`v2.4.2-r10` 为 `install.sh` 增加 `github.com` 直连受限时经 GitHub API 附件端点 + `curl --http1.1` 的自动回退并在 ImmortalWrt 23.05.4 / mt7621 实机完成一键安装验证；`v2.4.2-r11` 移除网页自由文本范围输入，改为“全部 / 奇数页 / 偶数页 / 清空”预设与可点击页码批量选择；`v2.4.2-r12` 新增“手动双面打印”分步助手（自动拆分正反面并倒序打印反面、奇数页自动补空白反面保证纸序对齐、翻面图示与步骤、可选反面 180° 旋转选项）；`v2.4.2-r13` 根据 HP LaserJet 1020 实机翻面结果，将反面旋转 180° 校正改为默认开启（可取消）；`v2.4.2-r14` 删除“奇数页 / 偶数页”预设按钮及页面底部“支持作者”按钮、赞赏弹窗和赞赏码资源接口，以上版本均由 GitHub Actions 自动构建并发布。
 
 ### 4. GitHub Actions 自动编译（可选）
 
@@ -192,7 +192,7 @@ GitHub 只会运行仓库根目录下的 `.github/workflows/`，请根据实际�
 1. **host**：主机编译并运行 `tests/run.sh` 与 `node tests/check_web.cjs`，上传 `printbridge-host-x86_64` 产物。
 2. **openwrt**：安装 SDK 所需主机依赖（`gawk`、`unzip`、`file`、`rsync`、`libncurses-dev`、`zstd` 等），交叉编译 `printbridge` 与 `luci-app-printbridge` 两个软件包，校验主程序为 MIPS ELF，生成 `SHA256SUMS`，上传名称形如 `printbridge-openwrt-24.10.8-mipsel_24kc` 的 Artifact，内含两个 `.ipk`（新版本可能为 `.apk`）。
 3. **release**：仅当事件为 `push` 或手动 `workflow_dispatch` 且分支为 `main` 时，在 `host` 与 `openwrt` 成功后运行（`permissions: contents: write`）。下载 OpenWrt 构建产物并校验 `SHA256SUMS`，重新打包 `.tar.gz`，然后通过 `gh release create` 创建 GitHub Release 并上传附件：
-   - Tag 格式：`v<PKG_VERSION>-r<PKG_RELEASE>-<run_number>`，当前为 `v2.4.2-r13-<运行编号>`
+   - Tag 格式：`v<PKG_VERSION>-r<PKG_RELEASE>-<run_number>`，当前为 `v2.4.2-r14-<运行编号>`
    - Release 说明：自动从 `CHANGELOG.md` 提取 `## v<PKG_VERSION>-r<PKG_RELEASE>` 小节并放在通用构建/安装说明之前；若缺少匹配小节则退回仅显示通用说明。每次功能、修复、文档或流程更新都应同步写入对应小节。
    - 附件：`printbridge_*.ipk`、`luci-app-printbridge_*_all.ipk`、`SHA256SUMS`、`printbridge-openwrt-24.10.8-mipsel_24kc.tar.gz`
    - `pull_request` 只编译不发布
@@ -230,8 +230,8 @@ instance=PrintBridge USB Printer
 3. 首次使用在页面选择打印机型号：
    - HP LaserJet 1018 / 1020（含 1020 Plus）：点击自动获取官方驱动，或选择本地官方 `.plugin` 文件手动导入；校验通过并保存后自动上传到打印机。
    - HP LaserJet 1022 / 1022n / 1022nw：无需驱动文件，可直接打印。
-4. 网页打印：在页面选择 PDF/图片，准备页面并点击打印；也可将页面生成的链接/二维码在局域网其他设备打开。文件选择支持 JPG / PNG / PDF，并兼容微信内置浏览器：点击选择文件会打开完整文件选择器，可直接选取微信或手机中的文件（Android 微信 WebView 不支持多选，会自动切换为单文件；H5 无法直接读取微信聊天私有目录，若系统选择器未显示目标文件，请先在微信中保存/导出到手机“文件”或“下载”目录再选择）。多页 PDF 或多张图片载入后默认全选，可通过“全部 / 奇数页 / 偶数页 / 清空”快速选择，也可直接点击页码网格选择或取消某页，再点击“批量打印”按升序发送；单个页面可用页码输入框预览并点击“打印当前页”。
-   - **手动双面打印**：选择要双面打印的成对页面（如“全部”或连续页码）后，使用页面内的“手动双面打印”卡片。系统按所选顺序两两配对正反面：例如全选 1–5 页时正面先打印 1、3、5 页，翻面后反面倒序打印“空白、4、2”页；所选页数为奇数时会自动补 1 张空白反面以保证正反面纸序对齐。先点“① 打印正面”，完成后按图示取出整叠纸（顺序不变）、印有内容的一面朝下放回进纸盒（顶部先入），再点“② 已翻面，打印反面”。按此方式翻面后 HP LaserJet 1020 的反面通常上下倒置，页面已默认勾选“反面自动旋转 180° 校正”（只影响反面）；首次建议只选 2 页试印验证方向，如实际方向正常可取消勾选。仅选择奇数页或偶数页时不会进行双面配对并会提示改选成对页面（奇数/偶数预设仍可用于单面分批打印）。
+4. 网页打印：在页面选择 PDF/图片，准备页面并点击打印；也可将页面生成的链接/二维码在局域网其他设备打开。文件选择支持 JPG / PNG / PDF，并兼容微信内置浏览器：点击选择文件会打开完整文件选择器，可直接选取微信或手机中的文件（Android 微信 WebView 不支持多选，会自动切换为单文件；H5 无法直接读取微信聊天私有目录，若系统选择器未显示目标文件，请先在微信中保存/导出到手机“文件”或“下载”目录再选择）。多页 PDF 或多张图片载入后默认全选，可通过“全部 / 清空”快速选择，也可直接点击页码网格选择或取消某页，再点击“批量打印”按升序发送；单个页面可用页码输入框预览并点击“打印当前页”。
+   - **手动双面打印**：选择要双面打印的成对页面（如“全部”或连续页码）后，使用页面内的“手动双面打印”卡片。系统按所选顺序两两配对正反面：例如全选 1–5 页时正面先打印 1、3、5 页，翻面后反面倒序打印“空白、4、2”页；所选页数为奇数时会自动补 1 张空白反面以保证正反面纸序对齐。先点“① 打印正面”，完成后按图示取出整叠纸（顺序不变）、印有内容的一面朝下放回进纸盒（顶部先入），再点“② 已翻面，打印反面”。按此方式翻面后 HP LaserJet 1020 的反面通常上下倒置，页面已默认勾选“反面自动旋转 180° 校正”（只影响反面）；首次建议只选 2 页试印验证方向，如实际方向正常可取消勾选。仅在页码网格中选中全为奇数页或全为偶数页时不会进行双面配对并会提示改选成对页面。
 5. IPP 打印：在客户端添加 `ipp://<路由器局域网IP>:631/ipp/print`，或通过 mDNS 自动发现（主机名默认 `printbridge.local`）。支持 `image/urf`、`image/pwg-raster`、`application/octet-stream`。
 
 ## 防火墙与安全

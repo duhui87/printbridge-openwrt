@@ -4,6 +4,13 @@
 
 发布工作流（`.github/workflows/build.yml` 的 `release` Job）在创建 GitHub Release 时，会从本文件提取与当前 `PKG_VERSION` / `PKG_RELEASE` 匹配的 `## v<版本>-r<发布号>` 小节，并自动放在 Release 说明最前面。因此每次修改代码、配置示例、文档或工作流后，都应同步更新对应小节和 `README.md` / `docs/`；如果缺少匹配小节，工作流会退回只显示通用构建与安装说明。
 
+## v2.4.2-r14
+
+- 精简网页界面：
+  - 删除批量打印页码区的“奇数页”“偶数页”预设按钮，仅保留“全部 / 清空”与点击页码网格选择；`pageSet`、`syncPageControls`、`applyPagePreset` 及提示文案同步移除奇偶预设逻辑。手动双面仍会阻止在页码网格中只选奇数页或偶数页。
+  - 删除页面底部“☕ 支持作者”按钮、赞赏弹窗、相关 CSS/JS、`/bingo-wechat.jpg` 路由及打包/构建中的赞赏码图片资源；`tests/check_web.cjs` 增加奇偶预设与支持作者残留检查，`tests/test_mock.py` 验证 `/bingo-wechat.jpg` 返回 `404`。
+- `README.md` 更新页码选择与移除说明；`install.sh` 示例标签更新为 `v2.4.2-r14-15`；`openwrt/package/printbridge/Makefile` 将 `PKG_RELEASE` 提升为 `14`。
+
 ## v2.4.2-r13
 
 - 修正手动双面打印反面上下倒置：按说明翻面后 HP LaserJet 1018 / 1020 / 1022 的反面会旋转 180°，现在“反面自动旋转 180° 校正（只影响反面）”在正面翻面提示区域默认勾选；若实际方向正常可手动取消勾选。

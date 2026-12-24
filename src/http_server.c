@@ -317,10 +317,6 @@ static bool serve_static(int fd, const char *path)
         snprintf(rel, sizeof rel, "worker.gz");
         ctype = "text/javascript";
         extra = "Content-Encoding: gzip\r\nX-Frame-Options: DENY\r\n";
-    } else if (!strcmp(path, "/bingo-wechat.jpg")) {
-        snprintf(rel, sizeof rel, "assets/bingo-wechat.jpg");
-        ctype = "image/jpeg";
-        extra = NULL;
     } else {
         reply_text(fd, 404, "text/plain; charset=utf-8", "not found");
         return false;
