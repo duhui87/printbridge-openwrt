@@ -4,6 +4,16 @@
 
 发布工作流（`.github/workflows/build.yml` 的 `release` Job）在创建 GitHub Release 时，会从本文件提取与当前 `PKG_VERSION` / `PKG_RELEASE` 匹配的 `## v<版本>-r<发布号>` 小节，并自动放在 Release 说明最前面。因此每次修改代码、配置示例、文档或工作流后，都应同步更新对应小节和 `README.md` / `docs/`；如果缺少匹配小节，工作流会退回只显示通用构建与安装说明。
 
+## v2.4.2-r11
+
+- 重构网页“网页打印”的页码选择与批量打印交互，替代原有自由文本“范围”输入框：
+  - 移除 `#range` 输入框、`parseRange` 解析逻辑及页码格式错误提示；改为使用 `selectedPages` 集合记录选中的页面，载入 PDF 或多张图片后默认全选。
+  - 页数大于 1 时显示“全部 / 奇数页 / 偶数页 / 清空”快捷预设按钮，以及可点击的页码网格：点击页码可单独选中或取消该页，预设按钮与页码按钮实时同步选中状态并高亮当前生效模式。
+  - `#goAll` 批量打印按钮按升序发送 `selectedPages` 中所有已选页面，并显示已选页数；未选任何页面时禁用按钮并提示先选择页面，批量打印进行中同步锁定预设与页码按钮防止修改。
+  - 文件选择页变更、切换测试页或加载失败时清空并重置页码选择和网格状态；文件说明与加载完成提示同步更新为点击奇数页/偶数页或页码批量打印。
+  - `tests/check_web.cjs` 增加旧范围输入/解析代码已移除、页码预设与页码网格 DOM、脚本标记及批量打印按钮的检查。
+- `README.md` 更新网页批量打印功能与使用说明；`install.sh` 帮助示例标签更新为 `v2.4.2-r11-12`；`openwrt/package/printbridge/Makefile` 将 `PKG_RELEASE` 提升为 `11`。
+
 ## v2.4.2-r10
 
 - 修复 `install.sh` 在路由器无法直连 `github.com`（但可访问 `api.github.com` 与 `release-assets.githubusercontent.com`）时下载 Release 附件失败的问题：

@@ -14,9 +14,19 @@ label.chk span{flex:1}
 #qrSvg svg{width:100%;height:100%;display:block}
 #qrbox small{display:block}
 #autoState{display:block;margin:6px 0 0}.okText{color:#08765f}.badText{color:#973721}
-#pages{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+#pages{display:flex;flex-direction:column;gap:8px;align-items:stretch;font-size:14px;margin:6px 0}
+#pageTop{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #pages input{padding:7px 9px;margin:0;width:64px;text-align:center}
-#pages input#range{width:180px;text-align:left}
+#batchWrap{display:flex;flex-direction:column;gap:8px}
+#batchHead{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
+#pageSummary{color:#546776}
+#pagePresets{display:flex;flex-wrap:wrap;gap:6px}
+#pagePresets button{width:auto;flex:1 1 68px;margin:0;padding:7px 10px;border:1px solid #cbd8df;border-radius:8px;background:#e7eff4;color:#153949;font-size:14px;font-weight:600}
+#pagePresets button.active{background:#007a60;border-color:#007a60;color:#fff}
+#pageList{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:6px;max-height:180px;overflow:auto;padding:8px;border:1px solid #dce3e8;border-radius:10px;background:#f7fafb}
+#pageList button{width:100%;margin:0;padding:6px 0;border:1px solid #cbd8df;border-radius:7px;background:#fff;color:#153949;font-size:13px;font-weight:600}
+#pageList button.on{background:#007a60;border-color:#007a60;color:#fff}
+#pagePresets button:disabled,#pageList button:disabled{opacity:.4}
 .row2{display:flex;gap:8px}.row2 button{flex:1}
 #stop{background:#8d3b2b}
 #dlMask{position:fixed;inset:0;z-index:99;background:rgba(9,26,36,.48);display:flex;align-items:center;justify-content:center;padding:22px}
@@ -52,8 +62,8 @@ label.chk span{flex:1}
 <button id="autoDriver" disabled>下载官方驱动并启用</button><small id="autoHelp"></small>
 <input type="file" id="plugin" accept=".plugin,.fw,.gz"><button id="import1020">校验并保存官方驱动</button><p id="result" role="status"></p>
 <p class="hint" id="licHint"><a href="https://developers.hp.com/hp-linux-imaging-and-printing/binary_plugin.html" target="_blank" rel="noopener">HP 插件许可说明</a> · 驱动文件由设备直接从官方源获取，校验通过后保存，不随固件分发</p></section>
-<section><h3>网页打印</h3><small id="fileHint">A4 · 黑白 · 支持 JPG / PNG / PDF，可直接选择微信或手机中的文件；PDF 请单独选择，多张图片可按页批量打印；文件仅在当前浏览器中转换</small>
-<input type="file" id="file" multiple><div id="pages" hidden><span>第 <input type="number" id="pg" value="1" min="1"> / <span id="total"></span> 页</span><span id="rangeWrap"> · 范围 <input id="range" placeholder="留空=全部，如 1-3,5" autocapitalize="off" autocorrect="off" spellcheck="false"></span></div>
+<section><h3>网页打印</h3><small id="fileHint">A4 · 黑白 · 支持 JPG / PNG / PDF，可直接选择微信或手机中的文件；PDF 请单独选择，多张图片可点选奇数页/偶数页或点击页码批量打印；文件仅在当前浏览器中转换</small>
+<input type="file" id="file" multiple><div id="pages" hidden><div id="pageTop"><span>第 <input type="number" id="pg" value="1" min="1"> / <span id="total"></span> 页</span></div><div id="batchWrap" hidden><div id="batchHead"><span id="pageSummary"></span><small>点击页码选择或取消</small></div><div id="pagePresets" role="group" aria-label="快速选择批量打印页码"><button type="button" data-preset="all">全部</button><button type="button" data-preset="odd">奇数页</button><button type="button" data-preset="even">偶数页</button><button type="button" data-preset="none">清空</button></div><div id="pageList" role="group" aria-label="选择批量打印页码"></div></div></div>
 <button id="test">预览测试页</button>
 <canvas id="paper" width="2480" height="3508"></canvas>
 <div class="row2"><button disabled id="go">打印当前页</button><button disabled id="goAll" hidden>批量打印</button></div>
@@ -682,7 +692,7 @@ $('save').onclick=async()=>{
 };
 
 const can=$('paper'),ctx=can.getContext('2d',{willReadFrequently:true});
-let printFiles=[],totalPages=0,batch=null;
+let printFiles=[],totalPages=0,batch=null,selectedPages=new Set();
 function clear(){ctx.fillStyle='white';ctx.fillRect(0,0,2480,3508);ctx.fillStyle='#111'}
 function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
 function isPdf(f){return fileKind(f)==='pdf'}
@@ -707,41 +717,82 @@ function normalizeImage(f){
   if(hint)hint.textContent='A4 · 黑白 · 支持 JPG / PNG / PDF，可直接选择微信或手机中的文件；微信内一次选择一个文件，PDF 请单独选择';
  }
 })();
-function parseRange(text,total){
- text=(text||'').trim();
- if(!text)return Array.from({length:total},(_,i)=>i+1);
+function pageSet(kind,total){
  const out=new Set();
- for(const part of text.split(/[,，、\s]+/).filter(Boolean)){
-  const m=part.match(/^(\d+)(?:-(\d+))?$/);
-  if(!m)return null;
-  let a=Number(m[1]),b=m[2]?Number(m[2]):a;
-  if(a>b){const t=a;a=b;b=t}
-  if(a<1||b>total)return null;
-  for(let i=a;i<=b;i++)out.add(i);
+ for(let n=1;n<=total;n++){
+  if(kind==='all'||(kind==='odd'&&n%2===1)||(kind==='even'&&n%2===0))out.add(n);
  }
- if(!out.size)return null;
- return [...out].sort((x,y)=>x-y);
+ return out;
 }
+function buildPageList(){
+ const list=$('pageList');if(!list)return;
+ list.replaceChildren();
+ for(let n=1;n<=totalPages;n++){
+  const b=document.createElement('button');
+  b.type='button';b.textContent=n;b.dataset.page=n;
+  b.onclick=()=>{
+   if(batch||busy||b.disabled)return;
+   if(selectedPages.has(n))selectedPages.delete(n);else selectedPages.add(n);
+   syncPageControls();updatePrintUI();
+  };
+  list.append(b);
+ }
+}
+function syncPageControls(){
+ const wrap=$('batchWrap');if(!wrap)return;
+ if(totalPages<2){wrap.hidden=true;return}
+ wrap.hidden=false;
+ const count=selectedPages.size;
+ const all=count===totalPages;
+ const odd=totalPages>0&&count===Math.ceil(totalPages/2)&&[...selectedPages].every(n=>n%2===1);
+ const even=totalPages>1&&count===Math.floor(totalPages/2)&&[...selectedPages].every(n=>n%2===0);
+ if(!count)$('pageSummary').textContent='未选择页面（共 '+totalPages+' 页）';
+ else if(all)$('pageSummary').textContent='已选全部 '+totalPages+' 页';
+ else $('pageSummary').textContent='已选 '+count+' / '+totalPages+' 页';
+ const locked=!!batch||busy;
+ for(const b of $('pagePresets').querySelectorAll('button')){
+  b.disabled=locked;
+  const p=b.dataset.preset;
+  b.classList.toggle('active',(p==='all'&&all)||(p==='odd'&&odd)||(p==='even'&&even));
+ }
+ for(const b of $('pageList').querySelectorAll('button')){
+  b.disabled=locked;
+  const on=selectedPages.has(Number(b.dataset.page));
+  b.classList.toggle('on',on);
+  b.setAttribute('aria-pressed',on?'true':'false');
+ }
+}
+function applyPagePreset(kind){
+ if(kind==='none')selectedPages.clear();
+ else if(kind==='all'||kind==='odd'||kind==='even')selectedPages=pageSet(kind,totalPages);
+ syncPageControls();updatePrintUI();
+}
+$('pagePresets').onclick=e=>{
+ if(batch||busy)return;
+ const btn=e.target&&e.target.dataset?e.target:null;
+ if(!btn||!btn.dataset.preset||btn.disabled)return;
+ applyPagePreset(btn.dataset.preset);
+};
 function printerReady(){return !!lastState&&!lastState.native_busy&&[2,6].includes(lastState.state)&&!!ok}
 function updatePrintUI(){
  if(!$('goAll'))return;
- for(const id of ['file','test','pg','range'])$(id).disabled=!!batch;
+ for(const id of ['file','test','pg'])$(id).disabled=!!batch;
  const hasSrc=!!(doc||printFiles.length);
  $('pages').hidden=!hasSrc||totalPages<1;
- $('rangeWrap').hidden=!hasSrc||totalPages<2;
  $('goAll').hidden=!hasSrc;
  $('stop').hidden=!batch;
+ syncPageControls();
  if(hasSrc){
-  const list=parseRange($('range').value,totalPages);
-  $('goAll').textContent=list?('批量打印（'+list.length+' 页）'):'页码范围有误';
-  $('goAll').disabled=busy||!rendered||!ok||!list||!printerReady();
+  const count=selectedPages.size;
+  $('goAll').textContent=count?('批量打印（'+count+' 页）'):'批量打印（未选页）';
+  $('goAll').disabled=busy||!rendered||!ok||!count||!printerReady();
  }
  $('go').disabled=busy||!rendered||!ok;
  $('stop').disabled=!batch||batch.cancel;
 }
 function test(){
  if(batch)return;
- ++ver;clear();doc=null;printFiles=[];totalPages=0;$('file').value='';$('pages').hidden=true;$('range').value='';
+ ++ver;clear();doc=null;printFiles=[];totalPages=0;selectedPages=new Set();$('file').value='';$('pages').hidden=true;$('batchWrap').hidden=true;$('pageList').replaceChildren();
  ctx.strokeStyle='#111';ctx.lineWidth=5;ctx.strokeRect(150,150,2180,3208);
  ctx.font='bold 124px sans-serif';ctx.fillText('ESP32-PrintBridge【导演BINGO】',260,560);
  ctx.font='84px sans-serif';ctx.fillText('局域网打印测试   /   A4',260,790);
@@ -785,7 +836,7 @@ async function preview(n,quiet){
 $('file').onchange=async()=>{
  if(batch)return;
  ++ver;const my=ver;
- rendered=false;doc=null;printFiles=[];totalPages=0;$('pages').hidden=true;$('range').value='';
+ rendered=false;doc=null;printFiles=[];totalPages=0;selectedPages=new Set();$('pages').hidden=true;$('batchWrap').hidden=true;$('pageList').replaceChildren();
  updatePrintUI();
  const fs=Array.from($('file').files||[]);
  if(!fs.length){say('未选择文件，当前为测试页。');return}
@@ -804,16 +855,16 @@ $('file').onchange=async()=>{
   if(my!==ver)return;
   if(totalPages<1)throw Error('文件中没有可打印的页面');
   $('pg').max=totalPages;$('pg').value=1;$('total').textContent=totalPages;
+  selectedPages=pageSet('all',totalPages);buildPageList();syncPageControls();
   updatePrintUI();
-  if(await preview(1,true))say('已载入 '+totalPages+' 页，可预览当前页，或填写页码范围后批量打印。');
+  if(await preview(1,true))say('已载入 '+totalPages+' 页，可预览当前页，或点击“奇数页/偶数页”或页码后批量打印。');
  }catch(e){
   if(my!==ver)return;
-  doc=null;printFiles=[];totalPages=0;$('pages').hidden=true;updatePrintUI();
+  doc=null;printFiles=[];totalPages=0;$('pages').hidden=true;$('batchWrap').hidden=true;$('pageList').replaceChildren();updatePrintUI();
   say('无法预览：'+(e.message||e)+'。可继续使用测试页或改用 JPG/PNG。');
  }
 };
 $('pg').onchange=()=>{if(batch)return;const n=Math.max(1,Math.min(totalPages||1,Number($('pg').value)||1));$('pg').value=n;preview(n,false)};
-$('range').oninput=updatePrintUI;
 function raster(){
  const bits=new Uint8Array(620*7016),m=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
  for(let y=0;y<3508;y+=32){
@@ -887,8 +938,8 @@ $('go').onclick=()=>{
  printPages([n],true);
 };
 $('goAll').onclick=()=>{
- const list=parseRange($('range').value,totalPages);
- if(!list){say('页码范围格式有误，请填写如 1-3,5 或留空打印全部。');return}
+ const list=[...selectedPages].sort((a,b)=>a-b);
+ if(!list.length){say('请先点击“奇数页”“偶数页”或直接点击页码选择要批量打印的页面。');return}
  printPages(list,false);
 };
 $('stop').onclick=()=>{if(batch){batch.cancel=true;$('stop').disabled=true;say('将在当前页传输完成后停止后续页面…')}};

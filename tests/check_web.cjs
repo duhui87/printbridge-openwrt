@@ -47,6 +47,31 @@ for (const marker of ['ota_online', 'otaMask', 'otaCheck', 'otaSrc', 'id="upgrad
   if (html.includes(marker)) throw new Error('OTA upgrade UI/API should be removed: ' + marker);
 }
 
+// Batch page selection: odd/even presets + clickable page grid (old free-text range removed).
+for (const marker of ['id="range"', 'rangeWrap', 'parseRange', '页码范围']) {
+  if (html.includes(marker) || scriptText.includes(marker)) {
+    throw new Error('old range input should be removed: ' + marker);
+  }
+}
+for (const id of ['pageTop', 'batchWrap', 'batchHead', 'pageSummary', 'pagePresets', 'pageList']) {
+  if (!ids.has(id)) throw new Error('missing page selection DOM id: ' + id);
+}
+for (const preset of ['all', 'odd', 'even', 'none']) {
+  if (!html.includes('data-preset="' + preset + '"')) {
+    throw new Error('missing page preset button: ' + preset);
+  }
+}
+for (const marker of ['selectedPages', 'pageSet', 'buildPageList', 'syncPageControls', 'applyPagePreset',
+  "selectedPages=pageSet('all',totalPages)", "document.createElement('button')"]) {
+  if (!scriptText.includes(marker)) {
+    throw new Error('missing page selection script marker: ' + marker);
+  }
+}
+const goAll = html.match(/<button\b[^>]*\bid="goAll"[^>]*>([^<]*)<\/button>/);
+if (!goAll || !goAll[1].includes('批量打印')) {
+  throw new Error('goAll batch print button missing');
+}
+
 for (const name of ['pdf.gz', 'worker.gz', 'assets/bingo-wechat.jpg']) {
   const p = path.join(root, 'web', name);
   if (!fs.existsSync(p) || fs.statSync(p).size === 0) {
