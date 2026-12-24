@@ -72,7 +72,7 @@ if (!goAll || !goAll[1].includes('批量打印')) {
   throw new Error('goAll batch print button missing');
 }
 
-// Manual duplex assistant: two-pass odd/even split, flip guide, blank back and optional 180° rotation.
+// Manual duplex assistant: two-pass odd/even split, flip guide, blank back and 180° back rotation (default on).
 for (const id of ['duplexBox', 'duplexSummary', 'duplexSteps', 'duplexFront', 'duplexBack',
   'duplexFlip', 'flipGraphic', 'duplexRotateWrap', 'duplexRotate', 'duplexStatus', 'duplexCancel']) {
   if (!ids.has(id)) throw new Error('missing manual duplex DOM id: ' + id);
@@ -83,8 +83,11 @@ for (const marker of ['buildDuplexPlan', 'updateDuplexUI', 'rotatePreview', 'dup
     throw new Error('missing manual duplex script marker: ' + marker);
   }
 }
-for (const marker of ['手动双面打印', '印有内容的一面朝下', '空白反面', '旋转 180°']) {
+for (const marker of ['手动双面打印', '印有内容的一面朝下', '空白反面', '旋转 180°', '反面自动旋转 180° 校正']) {
   if (!html.includes(marker)) throw new Error('missing manual duplex text: ' + marker);
+}
+if (!/<input type="checkbox" id="duplexRotate" checked>/.test(html)) {
+  throw new Error('duplexRotate should be checked by default for HP LaserJet manual duplex');
 }
 
 for (const name of ['pdf.gz', 'worker.gz', 'assets/bingo-wechat.jpg']) {
