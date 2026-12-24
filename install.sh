@@ -20,7 +20,7 @@ usage() {
 从 GitHub Releases 下载、校验并安装/升级 PrintBridge（仅支持 OpenWrt / ImmortalWrt）。
 
 选项：
-  --tag TAG       安装指定 Release 标签（默认使用最新 Release，例如 v2.4.2-r9-10）
+  --tag TAG       安装指定 Release 标签（默认使用最新 Release，例如 v2.4.2-r10-11）
   --no-luci       不安装 LuCI 菜单入口
   --with-luci     必须安装 LuCI 菜单入口（缺少包时失败）
   -h, --help      显示本帮助
@@ -180,38 +180,92 @@ if [ -z "$TAG" ]; then
 fi
 log "目标 Release：$TAG"
 
-URLS=$(printf '%s' "$COMPACT" | tr '{' '\n' | \
+API_ASSET_URLS=$(printf '%s' "$COMPACT" | tr ',' '\n' | \
+  sed -n 's/.*"url":"\([^"]*\/releases\/assets\/[0-9][0-9]*\)".*/\1/p')
+BROWSER_URLS=$(printf '%s' "$COMPACT" | tr ',' '\n' | \
   sed -n 's/.*"browser_download_url":"\([^"]*\)".*/\1/p')
-[ -n "$URLS" ] || die "Release $TAG 没有可下载的附件（请确认标签是否正确）"
+[ -n "$BROWSER_URLS" ] || die "Release $TAG 没有可下载的附件（请确认标签是否正确）"
+printf '%s\n' "$API_ASSET_URLS" > "$TMP/api_urls"
 
 MAIN_URL=""
+MAIN_API_URL=""
 MAIN_NAME=""
 LUCI_URL=""
+LUCI_API_URL=""
 LUCI_NAME=""
 SUM_URL=""
-while IFS= read -r url; do
-  [ -n "$url" ] || continue
-  name=${url##*/}
+SUM_API_URL=""
+asset_index=0
+while IFS= read -r burl; do
+  [ -n "$burl" ] || continue
+  asset_index=$((asset_index + 1))
+  name=${burl##*/}
+  aurl=$(sed -n "${asset_index}p" "$TMP/api_urls")
   case "$name" in
     printbridge_*_"$ARCH.$PKG_EXT")
-      MAIN_URL=$url
+      MAIN_URL=$burl
+      MAIN_API_URL=$aurl
       MAIN_NAME=$name
       ;;
     luci-app-printbridge_*_all."$PKG_EXT")
-      LUCI_URL=$url
+      LUCI_URL=$burl
+      LUCI_API_URL=$aurl
       LUCI_NAME=$name
       ;;
     SHA256SUMS)
-      SUM_URL=$url
+      SUM_URL=$burl
+      SUM_API_URL=$aurl
       ;;
   esac
 done <<EOF
-$URLS
+$BROWSER_URLS
 EOF
 
 [ -n "$MAIN_URL" ] || \
   die "Release $TAG 中没有适用于 $ARCH/$PKG_MGR 的主程序包（需要 printbridge_*_${ARCH}.${PKG_EXT}）"
 [ -n "$SUM_URL" ] || die "Release $TAG 缺少 SHA256SUMS，无法校验安装包"
+
+# When github.com is unreachable but api.github.com works, fall back to the
+# API asset endpoint with "Accept: application/octet-stream" via curl.
+USE_API_ASSET=0
+CURL_TRIED=0
+
+ensure_curl() {
+  command -v curl >/dev/null 2>&1 && return 0
+  [ "$CURL_TRIED" = 1 ] && return 1
+  CURL_TRIED=1
+  log "直接下载失败，尝试通过 $PKG_MGR 安装 curl 作为备用下载工具..."
+  if [ "$PKG_MGR" = opkg ]; then
+    opkg update >/dev/null 2>&1 || true
+    opkg install ca-bundle curl >/dev/null 2>&1 || true
+  else
+    apk update >/dev/null 2>&1 || true
+    apk add ca-bundle curl >/dev/null 2>&1 || true
+  fi
+  command -v curl >/dev/null 2>&1
+}
+
+download_asset() {
+  burl=$1
+  aurl=$2
+  out=$3
+  if [ "$USE_API_ASSET" = 0 ]; then
+    if download_file "$burl" "$out"; then
+      return 0
+    fi
+    rm -f "$out"
+    USE_API_ASSET=1
+  fi
+  [ -n "$aurl" ] || return 1
+  ensure_curl || return 1
+  if curl --http1.1 -fsSL --connect-timeout 15 --retry 2 \
+      -H 'Accept: application/octet-stream' -o "$out" "$aurl"; then
+    PB_DL_TOOL=curl
+    return 0
+  fi
+  rm -f "$out"
+  return 1
+}
 
 WANT_LUCI=0
 case "$LUCI_MODE" in
@@ -242,10 +296,11 @@ if [ "$WANT_LUCI" = 1 ] && [ -z "$LUCI_URL" ]; then
   WANT_LUCI=0
 fi
 
-download_file "$SUM_URL" "$TMP/SHA256SUMS" || die "下载 SHA256SUMS 失败"
-download_file "$MAIN_URL" "$TMP/$MAIN_NAME" || die "下载主程序包失败：$MAIN_NAME"
+download_asset "$SUM_URL" "$SUM_API_URL" "$TMP/SHA256SUMS" || \
+  die "下载 SHA256SUMS 失败。若路由器无法访问 github.com，请确认能访问 api.github.com 与 release-assets.githubusercontent.com，且可安装 curl"
+download_asset "$MAIN_URL" "$MAIN_API_URL" "$TMP/$MAIN_NAME" || die "下载主程序包失败：$MAIN_NAME"
 if [ "$WANT_LUCI" = 1 ]; then
-  download_file "$LUCI_URL" "$TMP/$LUCI_NAME" || die "下载 LuCI 包失败：$LUCI_NAME"
+  download_asset "$LUCI_URL" "$LUCI_API_URL" "$TMP/$LUCI_NAME" || die "下载 LuCI 包失败：$LUCI_NAME"
 fi
 
 sha256_of() {

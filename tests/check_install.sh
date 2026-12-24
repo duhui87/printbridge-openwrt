@@ -11,7 +11,7 @@ case "$help" in
   *) echo "install.sh --help missing expected options" >&2; exit 1 ;;
 esac
 
-for marker in 'DISTRIB_ARCH' 'SHA256SUMS' 'opkg install' 'apk add' '/etc/init.d/printbridge'; do
+for marker in 'DISTRIB_ARCH' 'SHA256SUMS' 'opkg install' 'apk add' '/etc/init.d/printbridge' 'application/octet-stream'; do
   grep -Fq "$marker" install.sh || { echo "install.sh missing marker: $marker" >&2; exit 1; }
 done
 

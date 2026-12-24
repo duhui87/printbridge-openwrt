@@ -88,7 +88,7 @@ ssh root@192.168.0.2 'sh /tmp/printbridge-install.sh'
 常用选项：
 
 ```sh
-sh install.sh --tag v2.4.2-r9-10   # 安装指定 Release（默认最新）
+sh install.sh --tag v2.4.2-r10-11  # 安装指定 Release（默认最新）
 sh install.sh --no-luci            # 不安装 LuCI 菜单入口
 sh install.sh --with-luci          # 必须安装 LuCI 菜单入口（缺少包时失败）
 ```
@@ -97,7 +97,7 @@ sh install.sh --with-luci          # 必须安装 LuCI 菜单入口（缺少包�
 
 - 仅支持 OpenWrt / ImmortalWrt，需 root 运行；脚本只下载 Release 中与当前架构及包管理器匹配的 `.ipk` / `.apk`（当前 CI 默认发布 `mipsel_24kc` `.ipk`），找不到匹配包时会明确报错而不安装不兼容文件。
 - 缺少下载工具时会尝试通过软件源安装 `ca-bundle`、`uclient-fetch`、`libustream-mbedtls`（或 `curl` / `wget-ssl`）；安装前会执行 `opkg update` / `apk update` 以解析 `kmod-usb-core` 等依赖。
-- 需能访问 GitHub Releases 与路由器软件源；下载内容必须与 `SHA256SUMS` 一致才会安装。已有 `/etc/printbridge/printbridge.conf` 按 opkg conffile 规则保留；如仍为默认 PIN 脚本会提示修改。
+- 需能访问 GitHub Releases 与路由器软件源；若路由器无法直连 `github.com` 但可访问 `api.github.com` 与 `release-assets.githubusercontent.com`，脚本会自动回退为通过 GitHub API 附件端点（`Accept: application/octet-stream`）并使用 `curl --http1.1` 下载（缺少 `curl` 时会尝试通过软件源安装 `ca-bundle curl`）。下载内容必须与 `SHA256SUMS` 一致才会安装。已有 `/etc/printbridge/printbridge.conf` 按 opkg conffile 规则保留（新包默认配置会存为 `.conf-opkg`）；如仍为默认 PIN 脚本会提示修改。
 - 安装完成后自动启用 `printbridge` 服务并打印网页 / IPP 访问地址；不要把 `8080`/`631` 暴露到 WAN。
 
 ### 2. 路由器依赖
@@ -174,7 +174,7 @@ opkg install /tmp/luci-app-printbridge_*_all.ipk
 - 许可文件：`/usr/share/printbridge/LICENSE`、`NOTICE.md`、`licenses/`
 - sysupgrade 保留条目：`/lib/upgrade/keep.d/printbridge`（保留 `/etc/printbridge/fw`）
 
-> 已使用本机下载的 OpenWrt **24.10.8** `ramips/mt7621` SDK 实际完成交叉编译验证，生成 `printbridge_2.4.2-r4_mipsel_24kc.ipk`（约 632 KB），可执行文件为 `ELF32 little endian MIPS R3000`；并已在 ImmortalWrt 23.05 / mt7621 路由器上安装验证服务与 mDNS 应答（含 2.4G STA 中继 + 5G AP 的 relayd 场景：上游 ASUS 客户端与本机 5G 客户端均可通过组播/传统单播查询发现），真实 HP 打印机出纸仍待硬件实测。`v2.4.2-r5` 功能代码与 r4 相同，仅新增更新日志、中继部署文档、Release 说明自动化和版本号；`v2.4.2-r6` 曾误加微信内置浏览器打开引导并已撤回；`v2.4.2-r7` 改为兼容微信内置浏览器的文件选择（移除 `accept` 限制、支持选择微信/手机中的文件、按扩展名/MIME 校验并适配 Android 微信单文件选择）；`v2.4.2-r8` 删除网页端固件 OTA 升级区块、`diagnostics.ota` 与 `/ota_online`、`/update` 接口（请求返回 404），固件升级仅通过 OpenWrt sysupgrade / LuCI 进行；`v2.4.2-r9` 新增 OpenWrt 一键安装脚本 `install.sh`（自动匹配最新 Release 架构包并校验 SHA-256 后安装/升级主程序与可选 LuCI 菜单），以上版本均由 GitHub Actions 自动构建并发布。
+> 已使用本机下载的 OpenWrt **24.10.8** `ramips/mt7621` SDK 实际完成交叉编译验证，生成 `printbridge_2.4.2-r4_mipsel_24kc.ipk`（约 632 KB），可执行文件为 `ELF32 little endian MIPS R3000`；并已在 ImmortalWrt 23.05 / mt7621 路由器上安装验证服务与 mDNS 应答（含 2.4G STA 中继 + 5G AP 的 relayd 场景：上游 ASUS 客户端与本机 5G 客户端均可通过组播/传统单播查询发现），真实 HP 打印机出纸仍待硬件实测。`v2.4.2-r5` 功能代码与 r4 相同，仅新增更新日志、中继部署文档、Release 说明自动化和版本号；`v2.4.2-r6` 曾误加微信内置浏览器打开引导并已撤回；`v2.4.2-r7` 改为兼容微信内置浏览器的文件选择（移除 `accept` 限制、支持选择微信/手机中的文件、按扩展名/MIME 校验并适配 Android 微信单文件选择）；`v2.4.2-r8` 删除网页端固件 OTA 升级区块、`diagnostics.ota` 与 `/ota_online`、`/update` 接口（请求返回 404），固件升级仅通过 OpenWrt sysupgrade / LuCI 进行；`v2.4.2-r9` 新增 OpenWrt 一键安装脚本 `install.sh`（自动匹配最新 Release 架构包并校验 SHA-256 后安装/升级主程序与可选 LuCI 菜单）；`v2.4.2-r10` 为 `install.sh` 增加 `github.com` 直连受限时经 GitHub API 附件端点 + `curl --http1.1` 的自动回退并在 ImmortalWrt 23.05.4 / mt7621 实机完成一键安装验证，以上版本均由 GitHub Actions 自动构建并发布。
 
 ### 4. GitHub Actions 自动编译（可选）
 
@@ -192,7 +192,7 @@ GitHub 只会运行仓库根目录下的 `.github/workflows/`，请根据实际�
 1. **host**：主机编译并运行 `tests/run.sh` 与 `node tests/check_web.cjs`，上传 `printbridge-host-x86_64` 产物。
 2. **openwrt**：安装 SDK 所需主机依赖（`gawk`、`unzip`、`file`、`rsync`、`libncurses-dev`、`zstd` 等），交叉编译 `printbridge` 与 `luci-app-printbridge` 两个软件包，校验主程序为 MIPS ELF，生成 `SHA256SUMS`，上传名称形如 `printbridge-openwrt-24.10.8-mipsel_24kc` 的 Artifact，内含两个 `.ipk`（新版本可能为 `.apk`）。
 3. **release**：仅当事件为 `push` 或手动 `workflow_dispatch` 且分支为 `main` 时，在 `host` 与 `openwrt` 成功后运行（`permissions: contents: write`）。下载 OpenWrt 构建产物并校验 `SHA256SUMS`，重新打包 `.tar.gz`，然后通过 `gh release create` 创建 GitHub Release 并上传附件：
-   - Tag 格式：`v<PKG_VERSION>-r<PKG_RELEASE>-<run_number>`，当前为 `v2.4.2-r9-<运行编号>`
+   - Tag 格式：`v<PKG_VERSION>-r<PKG_RELEASE>-<run_number>`，当前为 `v2.4.2-r10-<运行编号>`
    - Release 说明：自动从 `CHANGELOG.md` 提取 `## v<PKG_VERSION>-r<PKG_RELEASE>` 小节并放在通用构建/安装说明之前；若缺少匹配小节则退回仅显示通用说明。每次功能、修复、文档或流程更新都应同步写入对应小节。
    - 附件：`printbridge_*.ipk`、`luci-app-printbridge_*_all.ipk`、`SHA256SUMS`、`printbridge-openwrt-24.10.8-mipsel_24kc.tar.gz`
    - `pull_request` 只编译不发布

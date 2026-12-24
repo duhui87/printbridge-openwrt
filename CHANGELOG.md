@@ -4,6 +4,14 @@
 
 发布工作流（`.github/workflows/build.yml` 的 `release` Job）在创建 GitHub Release 时，会从本文件提取与当前 `PKG_VERSION` / `PKG_RELEASE` 匹配的 `## v<版本>-r<发布号>` 小节，并自动放在 Release 说明最前面。因此每次修改代码、配置示例、文档或工作流后，都应同步更新对应小节和 `README.md` / `docs/`；如果缺少匹配小节，工作流会退回只显示通用构建与安装说明。
 
+## v2.4.2-r10
+
+- 修复 `install.sh` 在路由器无法直连 `github.com`（但可访问 `api.github.com` 与 `release-assets.githubusercontent.com`）时下载 Release 附件失败的问题：
+  - Release 解析同时提取每个附件的 GitHub API asset URL；`https://github.com/.../releases/download/...` 下载失败时自动回退为通过 GitHub API 附件端点下载，并携带 `Accept: application/octet-stream` 跟随 302 重定向。
+  - 回退使用 `curl --http1.1`；仅在直连失败且缺少 `curl` 时尝试通过软件源安装 `ca-bundle curl`，直连可用时不额外安装任何包。
+  - 在 ImmortalWrt 23.05.4 / mt7621 实机完成 `install.sh` 端到端验证：自动识别最新 Release、校验 `SHA256SUMS`、`opkg` 升级主程序并保留已有 `/etc/printbridge/printbridge.conf`，服务正常启动。
+- `README.md` 一键安装说明补充 `github.com` 直连受限时的回退行为；`openwrt/package/printbridge/Makefile` 将 `PKG_RELEASE` 提升为 `10`。
+
 ## v2.4.2-r9
 
 - 新增 OpenWrt / ImmortalWrt 一键安装脚本 `install.sh`：
